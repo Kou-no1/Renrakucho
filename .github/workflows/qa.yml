@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '22'
       - name: Unit tests
-        run: node --test tests/engine.test.cjs tests/review.test.cjs
+        run: node --test tests/engine.test.cjs tests/review.test.cjs tests/phone.test.cjs
       - name: Install browser test dependencies
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1

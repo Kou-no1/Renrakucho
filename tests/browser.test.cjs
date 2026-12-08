@@ -6,7 +6,7 @@ const path=require('node:path');
 const { chromium }=require('playwright');
 const root=path.resolve(__dirname,'..');
 const artifacts=path.join(root,'artifacts','qa');
-const allowed=new Set(['index.html','style.css','engine.js','review.js','app.js','favicon.svg','guide.html']);
+const allowed=new Set(['index.html','style.css','engine.js','review.js','app.js','favicon.svg','guide.html','phone.html','phone-data.js','phone.js']);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
 let server,browser,url;
 before(async()=>{
@@ -132,3 +132,37 @@ test('clipboard success and reset',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
+
+for(const width of [320,375,390,768,1024,1440]){
+ test('telephone layout and practice at '+width+'px',async()=>{
+  const {context,page,errors,external}=await session(width);
+  try{
+   await page.locator('.phone-entry').click();
+   await page.locator('.phone-card').first().waitFor();
+   assert.equal(await page.locator('.phone-card').count(),12);
+   assert.equal(await page.locator('.practice-card').count(),6);
+   const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>window.innerWidth,targets:[...document.querySelectorAll('.phone-card,.practice-card')].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height];})}));
+   assert.equal(layout.overflow,false);
+   assert.ok(layout.targets.every(([w,h])=>w>=48&&h>=48));
+   await page.locator('.phone-card[data-id="bullying"]').click();
+   assert.equal(await page.locator('.phone-step').count(),6);
+   assert.match(await page.locator('#scenarioCaution').innerText(),/安全確保/);
+   await page.locator('#beforeChecks input').first().check();
+   assert.match(await page.locator('#beforeProgress').innerText(),/1 \/ 3/);
+   await page.locator('#resetPhoneChecks').click();
+   assert.equal(await page.locator('#beforeChecks input').first().isChecked(),false);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+   await page.locator('.practice-card[data-id="case-01"]').click();
+   await page.locator('.case-choice').first().click();
+   assert.match(await page.locator('#caseFeedback').innerText(),/別の伝え方/);
+   await page.locator('#retryCase').click();
+   await page.locator('.case-choice').nth(1).click();
+   assert.match(await page.locator('#caseFeedback').innerText(),/参考になる返答/);
+   await page.locator('#openCaseScript').click();
+   assert.match(await page.locator('#selectedScenario').innerText(),/いじめ/);
+   assert.equal(await page.evaluate(()=>localStorage.length),0);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   if([390,1440].includes(width))await page.screenshot({path:path.join(artifacts,'phone-'+width+'.png'),fullPage:true});
+  }finally{await context.close();}
+ });
+}
