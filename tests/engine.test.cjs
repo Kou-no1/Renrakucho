@@ -34,3 +34,8 @@ const checks = [
  ['specific prompt',()=>E.assess({id:'praise-out',draft:'返信'}).needsSpecific]
 ];
 for(const [name, check] of checks) test(name,()=>assert.ok(check()));
+
+test('care route shows only sensitive replies',()=>{const c=E.routeConfig('care');assert.equal(c.mode,'reply');assert.ok(E.search(c).length>0);assert.ok(E.search(c).every(t=>t.risk&&t.mode==='reply'));});
+test('favorites route spans both modes',()=>{const c=E.routeConfig('favorites');assert.equal(c.onlyFavorites,true);assert.equal(E.search({...c,favorites:['absence','event-out']}).length,2);});
+test('invalid route defaults safely',()=>assert.deepEqual(E.routeConfig('__proto__'),E.routeConfig('reply')));
+test('urgent language always triggers additional review',()=>{const r=E.assess({message:'意識がない',draft:'確認します。'});assert.ok(r.urgent&&r.sensitive);assert.equal(E.canCopy({message:'意識がない',draft:'確認します。',reviewed:true}),false);});

@@ -15,23 +15,30 @@
 </head>
 <body>
 <a class="skip" href="#main">本文へ</a>
-<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.0</span></div></header>
+<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.1</span></div></header>
 <main id="main" class="layout">
-<section class="intro"><div><h2>保護者への文章をつくる</h2><p>場面を選ぶだけで下書きができます。確認した事実や今後の対応を追加し、自分の言葉で整えましょう。</p></div><div class="privacy"><strong>🔒 入力内容はこのページ内で処理</strong><small>氏名・相談内容・下書きは保存も外部送信もしません。お気に入りの文例IDのみ端末に保存できます。</small></div></section>
+<section class="intro"><div><p class="eyebrow">先生の文章作成デスク</p><h2>どんな連絡を作りますか？</h2><p>場面を選んで下書きへ。事実を加えて、あなたの言葉に。</p></div><details class="privacy"><summary><strong>入力内容は端末内で処理</strong></summary><small>本アプリは児童名・相談内容・下書きを外部送信・永続保存しません。お気に入りの文例IDのみ保存。ブラウザや端末の履歴、コピー先は学校のルールに従って管理してください。</small></details></section>
+<section class="entry" aria-labelledby="entryTitle"><h2 id="entryTitle" class="sr">目的から始める</h2>
+<div class="entry-grid" id="entryCards" role="group" aria-label="目的から始める">
+<button class="action-card" type="button" data-route="reply" aria-pressed="true"><span class="card-copy"><span class="entry-kicker">日常の連絡</span><strong>保護者に返信する</strong><span class="entry-desc">欠席・宿題・質問への返信</span><span class="entry-link">返信文を探す →</span></span><span class="mini-preview reply-preview" aria-hidden="true"><span class="bubble incoming">発熱のため<br>欠席します。</span><span class="bubble outgoing">どうぞお大事に<br>なさってください。</span></span></button>
+<button class="action-card" type="button" data-route="out" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">学校から発信</span><strong>学校から連絡する</strong><span class="entry-desc">持ち物・成長・行事のお知らせ</span><span class="entry-link">連絡文を探す →</span></span><span class="mini-preview document-preview" aria-hidden="true"><span class="paper"><b>連絡帳</b><span>持ち物の確認</span><i></i><i></i><i></i><span class="paper-mark">確認 ✓</span></span></span></button>
+<button class="action-card careful" type="button" data-route="care" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">慎重な対応</span><strong>難しい相談に対応する</strong><span class="entry-desc">いじめ・事故・苦情など</span><span class="entry-link">確認しながら作る →</span></span><span class="mini-preview checklist-preview" aria-hidden="true"><span>□ 事実を確認</span><span>□ 安全を確認</span><span>□ 校内で共有</span></span></button>
+<button class="action-card" type="button" data-route="favorites" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">毎日の時短</span><strong>よく使う文例を開く</strong><span class="entry-desc">お気に入りの文例から作成</span><span class="entry-link">登録した文例を見る →</span></span><span class="mini-preview favorites-preview" aria-hidden="true"><span>★ 欠席の連絡</span><span>★ 宿題の返信</span><span>☆ 面談の連絡</span></span></button>
+</div></section>
 <noscript>このアプリにはJavaScriptが必要です。</noscript>
 <div class="workspace">
 <div class="column">
 <section class="panel" aria-labelledby="chooseTitle">
-<div class="step"><span>1</span><h2 id="chooseTitle">場面を選ぶ</h2></div>
+<div class="step"><span>1</span><h2 id="chooseTitle" tabindex="-1">場面を選ぶ</h2></div>
 <div class="seg modes" id="modes" role="group" aria-label="文章の用途"><button type="button" data-mode="reply" aria-pressed="true">↩ 保護者への返信</button><button type="button" data-mode="out" aria-pressed="false">✉ 学校からの連絡</button></div>
 <details class="memo"><summary>保護者からの連絡をもとに文例を探す（任意）</summary><label for="memo">連絡の要点・キーワード</label><textarea id="memo" rows="3" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="例：発熱で欠席します。宿題についても相談したいです。"></textarea><small>氏名・住所・連絡先などは入力しないでください。キーワード照合のみで、AIによる文章生成ではありません。</small><div id="suggestions" class="suggestions" aria-live="polite"></div></details>
 <div class="search-row"><div class="search"><label for="query">文例を検索</label><input type="search" id="query" autocomplete="off" placeholder="例：宿題、いじめ、早退"></div><button class="favorite-toggle" id="favoritesOnly" type="button" aria-pressed="false">☆ お気に入り</button></div>
 <div id="categories" class="categories" role="group" aria-label="カテゴリ"></div>
 <p id="resultCount" class="muted count" aria-live="polite"></p>
-<div id="templates" class="templates"></div>
+<div id="templates" class="templates"></div><p class="muted" id="routeHint" role="status">文例を選ぶと最初の下書きができます。</p><div class="step-links" id="stepLinks" hidden><a class="jump" href="#settingsTitle">内容を調整する ↓</a><a class="jump" href="#draftTitle">下書きを確認する ↓</a></div>
 </section>
 <section class="panel" aria-labelledby="settingsTitle">
-<div class="step"><span>2</span><h2 id="settingsTitle">内容を調整する</h2></div>
+<div class="step"><span>2</span><h2 id="settingsTitle" tabindex="-1">内容を調整する</h2></div>
 <p id="chosen" class="chosen" aria-live="polite">文例を選択してください。</p>
 <label for="name">児童名（任意）</label><input id="name" autocomplete="off" maxlength="40" placeholder="入力しない場合は「お子さん」">
 <div class="seg compact" id="honorific" role="group" aria-label="敬称"><button type="button" data-value="さん" aria-pressed="true">さん</button><button type="button" data-value="くん" aria-pressed="false">くん</button><button type="button" data-value="ちゃん" aria-pressed="false">ちゃん</button><button type="button" data-value="" aria-pressed="false">なし</button></div>
@@ -40,25 +47,25 @@
 <label for="action">実施した対応・今後の対応（任意）</label><textarea id="action" rows="2" maxlength="1000" autocomplete="off" placeholder="例：次回の登校時に、学習内容を一緒に確認します。"></textarea>
 <label for="request">保護者へのお願い・確認事項（任意）</label><textarea id="request" rows="2" maxlength="1000" autocomplete="off" placeholder="例：体調が落ち着きましたら、ご様子をお知らせください。"></textarea>
 <p class="muted">記入内容はそのまま文章に加えます。確定していない対応・第三者の個人情報は書かないでください。</p>
-<button type="button" class="primary generate" id="generate" disabled>下書きを作る →</button>
+<button type="button" class="primary generate" id="generate" disabled>下書きを作る →</button><p id="generateHint" class="muted">場面を選ぶと下書きを作成できます。</p>
 </section>
 </div>
 <div class="column right">
 <section class="panel output" aria-labelledby="draftTitle">
-<div class="step"><span>3</span><h2 id="draftTitle">確認してコピー</h2></div>
+<div class="step"><span>3</span><h2 id="draftTitle" tabindex="-1">確認してコピー</h2></div>
 <div class="draft-head"><span id="draftLabel" class="muted">未作成</span><span id="charCount" class="muted">0文字</span></div>
 <label for="draft" class="sr">返信の下書き（直接編集可能）</label>
 <textarea id="draft" class="draft" rows="12" autocomplete="off" spellcheck="false" placeholder="下書きを作ると、ここに文章が表示されます。自由に修正できます。"></textarea>
 <p id="draftStatus" class="status" role="status">文例を選んで下書きを作ってください。</p>
 <div id="warnings" aria-live="polite"></div>
 <div class="review"><label class="check"><input id="reviewed" type="checkbox" disabled><span>内容を読み直し、事実・敬称・日付・約束・個人情報を確認した</span></label><label id="riskCheck" class="check risk-check" hidden><input id="safetyReviewed" type="checkbox" disabled><span>必要な校内共有・安全確認・電話等の直接連絡を検討した</span></label></div>
-<div class="actions"><button type="button" class="primary" id="copy" disabled>📋 文章をコピー</button><button type="button" class="secondary" id="reset">すべて消去</button></div>
+<div class="actions"><button type="button" class="primary" id="copy" disabled>文章をコピーする →</button></div><p id="copyHint" class="muted" role="status">文例を選んで下書きを作成してください。</p><div class="reset-row"><button type="button" class="secondary" id="reset">入力内容を消去</button></div>
 <p class="muted">コピーした文章は送信されません。連絡帳などに貼り付ける前に、学校の方針に沿って再確認してください。</p>
 </section>
 <aside class="panel guidance"><h2>安心につながる返信のコツ</h2><div class="guide-item"><strong>受け止める</strong><p>ご連絡・ご相談への感謝や、保護者の心配に寄り添う。</p></div><div class="guide-item"><strong>事実と対応を分ける</strong><p>確認済みの事実だけを述べ、調査中のことは断定しない。</p></div><div class="guide-item"><strong>必要なら直接話す</strong><p>いじめ・重大事故・安全に関わる相談は、連絡帳だけで完結させない。</p></div></aside>
 </div>
 </div>
 </main>
-<footer><p>「あったらいいのに」を、作ってる。</p><small>© 2026 まなびたね / 本ツールは文例作成支援であり、学校としての判断を代替しません。</small></footer>
+<footer><a href="guide.html" class="footer-link">先生向け：使い方と保護者対応のポイント</a><p>「あったらいいのに」を、作ってる。</p><small>© 2026 まなびたね / 本ツールは文例作成支援であり、学校としての判断を代替しません。</small></footer>
 </body>
 </html>

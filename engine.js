@@ -78,9 +78,9 @@ const engine=(function makeEngine(){
  const clean=v=>String(v??"").trim();
  const normalize=v=>clean(v).normalize("NFKC").toLowerCase();
  const punct=v=>{const x=clean(v);return x&&!/[。！？!?…」）)]$/.test(x)?x+"。":x;};
- function search({mode="reply",group="all",query="",favorites=null}={}){
+ function search({mode="reply",group="all",query="",favorites=null,riskOnly=false}={}){
   const terms=normalize(query).split(/\s+/).filter(Boolean);
-  return templates.filter(t=>(mode==="all"||t.mode===mode)&&(group==="all"||t.group===group)&&(!favorites||favorites.includes(t.id))&&terms.every(w=>normalize([t.title,t.keywords,t.core,...groups.find(g=>g[0]===t.group)].join(" ")).includes(w)));
+  return templates.filter(t=>(mode==="all"||t.mode===mode)&&(group==="all"||t.group===group)&&(!favorites||favorites.includes(t.id))&&(!riskOnly||t.risk)&&terms.every(w=>normalize([t.title,t.keywords,t.core,...groups.find(g=>g[0]===t.group)].join(" ")).includes(w)));
  }
  function suggest(message,mode="reply"){
   const m=normalize(message);
@@ -98,19 +98,23 @@ const engine=(function makeEngine(){
   const parts=[length==="short"||t.mode==="reply"?"":tone.out,expand(t.core),punct(options.fact),punct(options.action),punct(options.request),length==="detail"?expand(t.detail):"",length==="short"?"":tone.close];
   return [...new Set(parts.filter(Boolean))].join(length==="short"?"":"\n");
  }
+ function routeConfig(route){
+  const routes={reply:{mode:"reply",onlyFavorites:false,riskOnly:false},out:{mode:"out",onlyFavorites:false,riskOnly:false},care:{mode:"reply",onlyFavorites:false,riskOnly:true},favorites:{mode:"all",onlyFavorites:true,riskOnly:false}};
+  return Object.prototype.hasOwnProperty.call(routes,route)?{...routes[route]}:{...routes.reply};
+ }
  const riskPattern=/いじめ|虐待|自殺|自傷|死にたい|暴力|暴行|けが|怪我|事故|骨折|アレルギー|服薬|投薬|アナフィラキシー|苦情|脅迫|性被害|行方不明|不登校|パニック|意識不明|呼吸困難|出血|警察|救急|差別|体罰|殺す/;
  const urgentPattern=/意識がない|意識不明|呼吸困難|息ができない|大量出血|アナフィラキシー|行方不明|自殺する|死にたい|殺す|今すぐ危険|救急車/;
  const placeholder=/[〇○◯]{2,}|【[^】]+】|\{[^}]+\}|\bTODO\b|\[要確認\]/i;
  function assess({id,message="",draft="",fact="",action="",request=""}={}){
   const t=templates.find(x=>x.id===id);
   const text=[message,draft,fact,action,request].join(" ");
-  return {sensitive:!!(t?.risk||riskPattern.test(text)),urgent:urgentPattern.test(text),placeholder:placeholder.test(draft),empty:!clean(draft),needsSpecific:!!(t&&["apology","injury-out","praise-out","friend-good","event-out","event-report","item-out","clothes-out","submission-out","study-out","focus-out","routine-out"].includes(t.id)&&!clean(fact)&&!clean(action)&&!clean(request))};
+  return {sensitive:!!(t?.risk||riskPattern.test(text)||urgentPattern.test(text)),urgent:urgentPattern.test(text),placeholder:placeholder.test(draft),empty:!clean(draft),needsSpecific:!!(t&&["apology","injury-out","praise-out","friend-good","event-out","event-report","item-out","clothes-out","submission-out","study-out","focus-out","routine-out"].includes(t.id)&&!clean(fact)&&!clean(action)&&!clean(request))};
  }
  function canCopy({id,message,draft,fact,action,request,reviewed=false,safetyReviewed=false,stale=false}={}){
   const r=assess({id,message,draft,fact,action,request});
   return !stale&&!r.empty&&!r.placeholder&&reviewed&&(!r.sensitive||safetyReviewed);
  }
- return {groups,templates,search,suggest,build,assess,canCopy};
+ return {groups,templates,search,suggest,build,assess,canCopy,routeConfig};
 })();
 if(typeof module==='object'&&module.exports)module.exports=engine;else root.Renrakucho=engine;
 })(globalThis);
