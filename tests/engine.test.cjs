@@ -40,7 +40,7 @@ test('favorites route spans both modes',()=>{const c=E.routeConfig('favorites');
 test('invalid route defaults safely',()=>assert.deepEqual(E.routeConfig('__proto__'),E.routeConfig('reply')));
 test('urgent language always triggers additional review',()=>{const r=E.assess({message:'意識がない',draft:'確認します。'});assert.ok(r.urgent&&r.sensitive);assert.equal(E.canCopy({message:'意識がない',draft:'確認します。',reviewed:true}),false);});
 
-test('80 templates and 55 replies',()=>{assert.equal(E.templates.length,80);assert.equal(E.search().length,55);assert.equal(E.search({mode:'out'}).length,25);});
+test('104 templates and 67 replies',()=>{assert.equal(E.templates.length,104);assert.equal(E.search().length,67);assert.equal(E.search({mode:'out'}).length,37);});
 test('combined ids deduplicate and reject outgoing or unknown ids',()=>assert.deepEqual(E.replyIds(['absence','absence','event-out','missing','homework']),['absence','homework']));
 test('maximum four valid replies',()=>assert.equal(E.replyIds(['absence','fever','recovery','homework','forgot']).length,4));
 test('combined blank and single selection behavior',()=>{assert.equal(E.buildMany([]),'');assert.equal(E.buildMany(['absence']),E.build('absence'));});
@@ -52,3 +52,16 @@ test('combined risk review permits copy only when confirmed',()=>assert.ok(E.can
 test('new specific outgoing templates request confirmed details',()=>assert.ok(E.assess({id:'support-progress-out',draft:'経過を共有します。'}).needsSpecific));
 test('all added rows have valid group and draft',()=>assert.ok(E.templates.slice(56).every(t=>E.groups.some(g=>g[0]===t.group)&&E.build(t.id).length>10)));
 test('combined length controls additional detail',()=>assert.ok(E.buildMany(['absence','homework'],{length:'detail'}).length>E.buildMany(['absence','homework'],{length:'short'}).length));
+
+test('24 seasonal templates assigned to five periods',()=>{assert.equal(Object.keys(E.seasonById).length,24);assert.equal(E.seasons.length,5);assert.equal(E.seasons.reduce((n,s)=>n+E.search({mode:'all',season:s[0]}).length,0),24);});
+test('season filter respects direction and search',()=>{assert.ok(E.search({season:'early-summer',query:'水泳'}).some(t=>t.id==='pool-question'));assert.ok(E.search({mode:'out',season:'spring'}).every(t=>t.mode==='out'&&E.seasonById[t.id]==='spring'));});
+test('all 104 curated easy Japanese core and detail exist',()=>assert.ok(E.templates.every(t=>Array.isArray(E.easyById[t.id])&&E.easyById[t.id].length===2&&E.easyById[t.id].every(x=>typeof x==='string'&&x.trim().length>4))));
+test('all easy drafts preserve length and render placeholders',()=>assert.ok(E.templates.every(t=>['short','normal','detail'].every(length=>{const s=E.build(t.id,{language:'easy',length,name:'A'});return s.length>5&&!s.includes('{child}');}))));
+test('default language remains same',()=>assert.equal(E.build('absence'),E.build('absence',{language:'normal'})));
+test('easy draft differs from standard',()=>{assert.ok(E.build('absence',{language:'easy'}).includes('学校を休むこと'));assert.ok(!E.build('absence',{language:'easy'}).includes('承知しました'));});
+test('easy health handling retains school procedure',()=>{assert.ok(E.build('medication',{language:'easy',length:'short'}).includes('学校の決まり'));assert.ok(E.build('allergy',{language:'easy',length:'short'}).includes('安全'));});
+test('easy version does not rewrite teacher-supplied facts',()=>assert.ok(E.build('absence',{language:'easy',fact:'12月9日（水）15:30に教材をお渡しします。'}).includes('12月9日（水）15:30に教材をお渡しします。')));
+test('easy combined drafts use both topics and preserve additional risk',()=>{const x=E.buildMany(['absence','medication'],{language:'easy'});assert.ok(x.includes('学校を休むこと')&&x.includes('学校で薬に対応できるか'));assert.ok(E.assess({ids:['absence','medication'],draft:x}).sensitive);});
+test('easy combined respects selection order',()=>{const x=E.buildMany(['homework-question','absence'],{language:'easy'});assert.ok(x.indexOf('宿題について')<x.indexOf('学校を休むこと'));});
+test('easy details available without dropping safety conditions',()=>{assert.ok(E.build('pool-question',{language:'easy',length:'detail'}).includes('安全のため'));assert.ok(E.build('bullying',{language:'easy',length:'short'}).includes('安全'));});
+test('new seasonal template ids do not duplicate existing ids',()=>assert.equal(new Set(E.templates.map(t=>t.id)).size,104));

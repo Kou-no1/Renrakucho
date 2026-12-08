@@ -6,7 +6,8 @@
  let mode="reply",group="all",selected=null,onlyFavorites=false,riskOnly=false,route="reply",generated=false,stale=false,edited=false,copying=false,manual=false;
  let reviewSnapshot=null,phraseGroup="receive",lastAppend=null;
  let multi=false,combined=[];
- let prefs={honorific:"さん",tone:"polite",length:"normal"};
+ let prefs={honorific:"さん",tone:"polite",length:"normal",language:"normal"};
+ let season="all";
  let favorites=[];
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))favorites=[...new Set(saved.filter(x=>typeof x==="string"&&E.templates.some(t=>t.id===x)))];}catch{}
  const fields=["name","fact","action","request"];
@@ -34,6 +35,7 @@
   $("copy").disabled=copying||!generated||!E.canCopy({...data,reviewed:$("reviewed").checked,safetyReviewed:$("safetyReviewed").checked,stale});
   $("copy").textContent=copying?"コピー中…":"文章をコピーする →";
   $("generate").disabled=multi?!combined.length:!selected;
+  $("languageHint").textContent=prefs.language==="easy"?"短い文と分かりやすい言葉を使った文例です。先生が入力した事実・お願い等は自動変換しません。日付、時間、必要な行動を分かりやすく書いてください。":"通常の日本語で、選んだ文体・文章量に合わせて文例を作ります。";
   $("combineEntry").hidden=mode!=="reply";$("combinePanel").hidden=!multi;
   $("combineToggle").setAttribute("aria-pressed",String(multi));
   $("combineGenerate").disabled=!combined.length;
@@ -56,6 +58,18 @@
   const next=[...$("templates").querySelectorAll(".star")].find(b=>b.dataset.id===id);
   if(next)next.focus();else $("favoritesOnly").focus();
   if(!saved)status("お気に入りはこのページ内でのみ利用できます（端末への保存ができません）。");
+ }
+ function renderSeasons(){
+  const el=$("seasons");el.replaceChildren();
+  [["all","すべて","通常の文例も表示"],...E.seasons].forEach(([id,label,subtitle])=>{
+   const b=button(undefined,"season-card",()=>{
+    season=id;if(id!=="all")group="all";
+    renderSeasons();renderCats();renderTemplates();
+    [...el.querySelectorAll("button")].find(x=>x.dataset.id===id)?.focus();
+   },season===id);
+   b.dataset.id=id;b.append(node("strong","",label),node("small","",subtitle));el.appendChild(b);
+  });
+  $("seasonStatus").textContent=season==="all"?"すべての時期の文例を表示しています。":E.seasons.find(s=>s[0]===season)[1]+"に関連する文例を表示しています。";
  }
  function renderCats(){
   const el=$("categories");el.replaceChildren();
@@ -118,7 +132,7 @@
  }
  function renderTemplates(){
   const el=$("templates"),prior=el.scrollTop;
-  const ts=E.search({mode,group,query:read("query"),favorites:onlyFavorites?favorites:null,riskOnly});
+  const ts=E.search({mode,group,query:read("query"),favorites:onlyFavorites?favorites:null,riskOnly,season});
   $("resultCount").textContent=ts.length+"件の文例"+(riskOnly?" ／ 慎重な場面":onlyFavorites?" ／ お気に入り":"")+(multi?" ／ 複数選択":selected?" ／ 選択中："+selected.title:"");
   el.replaceChildren();
   if(!ts.length){el.appendChild(node("div","empty",onlyFavorites&&!favorites.length?"まだお気に入りがありません。返信や連絡の文例にある ☆ を押して登録してください。":"該当する文例がありません。検索語やカテゴリを変えてください。"));return;}
@@ -128,8 +142,8 @@
    const chooseBtn=button(undefined,"choose",()=>choose(t),activeChoice);
    chooseBtn.dataset.id=t.id;
    chooseBtn.appendChild(node("span","template-title",t.title));
-   const g=E.groups.find(x=>x[0]===t.group);
-   chooseBtn.appendChild(node("small",t.risk?"care":"",g[2]+" "+g[1]+(t.risk?"・要確認":"")));
+   const g=E.groups.find(x=>x[0]===t.group),period=E.seasons.find(s=>s[0]===E.seasonById[t.id]);
+   chooseBtn.appendChild(node("small",t.risk?"care":"",g[2]+" "+g[1]+(t.risk?"・要確認":"")+(period?" / "+period[1]:"")));
    const active=favorites.includes(t.id),star=button(active?"★":"☆","star",()=>saveFavorite(t.id),active);
    star.dataset.id=t.id;star.setAttribute("aria-label",t.title+(active?"をお気に入りから外す":"をお気に入りに追加"));
    card.append(chooseBtn,star);el.appendChild(card);
@@ -142,14 +156,14 @@
   if(!read("memo").trim())return;
   if(!s.length){el.appendChild(node("small","","一致する文例がありません。カテゴリから選んでください。"));return;}
   el.appendChild(node("small","","キーワードから見つかった候補："));
-  s.forEach(t=>el.appendChild(button(t.title,"",()=>{group="all";$("query").value="";renderCats();choose(t,"suggest");})));
+  s.forEach(t=>el.appendChild(button(t.title,"",()=>{group="all";season="all";$("query").value="";renderSeasons();renderCats();choose(t,"suggest");})));
  }
  function applyRoute(next,moveFocus=false){
   const config=E.routeConfig(next);
   const changed=next!==route;
   route=next;mode=config.mode;riskOnly=config.riskOnly;onlyFavorites=config.onlyFavorites;group="all";
   if(changed){
-   multi=false;combined=[];renderCombined();selected=null;$("chosen").textContent="文例を選択してください。";$("query").value="";dirty();
+   multi=false;combined=[];season="all";renderSeasons();renderCombined();selected=null;$("chosen").textContent="文例を選択してください。";$("query").value="";dirty();
   }
   syncButtons("entryCards","route",route);syncButtons("modes","mode",mode);
   $("favoritesOnly").setAttribute("aria-pressed",String(onlyFavorites));
@@ -160,7 +174,7 @@
  function changeMode(next){applyRoute(next);}
  $("entryCards").addEventListener("click",e=>{const b=e.target.closest("button[data-route]");if(b)applyRoute(b.dataset.route,true);});
  $("modes").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)changeMode(b.dataset.mode);});
- ["honorific","tone","length"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(b&&prefs[id]!==b.dataset.value){prefs[id]=b.dataset.value;syncButtons(id,"value",prefs[id]);dirty();}}));
+ ["honorific","tone","length","language"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(b&&prefs[id]!==b.dataset.value){prefs[id]=b.dataset.value;syncButtons(id,"value",prefs[id]);dirty();}}));
  $("query").addEventListener("input",renderTemplates);
  $("favoritesOnly").addEventListener("click",()=>applyRoute(onlyFavorites?"reply":"favorites"));
  fields.forEach(id=>$(id).addEventListener("input",dirty));
@@ -251,7 +265,8 @@
   if([read("memo"),read("draft"),...fields.map(read)].some(x=>x.trim())&&!window.confirm("入力内容と下書きをすべて消去しますか？ お気に入りは残ります。"))return;
   mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";multi=false;combined=[];renderCombined();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;phraseGroup="receive";
   $("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";$("phraseTools").open=false;renderPhrases();
-  prefs={honorific:"さん",tone:"polite",length:"normal"};
+  prefs={honorific:"さん",tone:"polite",length:"normal",language:"normal"};
+  season="all";$("seasonTools").open=false;renderSeasons();
   ["memo","draft","query",...fields].forEach(id=>$(id).value="");
   $("chosen").textContent="文例を選択してください。";$("favoritesOnly").setAttribute("aria-pressed","false");
   syncButtons("modes","mode",mode);syncButtons("entryCards","route",route);$("routeHint").textContent="文例を選ぶと最初の下書きができます。";Object.keys(prefs).forEach(id=>syncButtons(id,"value",prefs[id]));
@@ -262,5 +277,5 @@
  // Do not restore sensitive form fields when returning via browser back/forward cache.
  window.addEventListener("pagehide",()=>{["memo","draft","query",...fields].forEach(id=>$(id).value="");resetReview();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;$("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";});
  window.addEventListener("pageshow",e=>{if(e.persisted){status("ページに戻ったため、入力内容を消去しました。");renderTemplates();renderSuggestions();update();}});
- renderCats();renderTemplates();renderPhrases();renderCombined();update();
+ renderCats();renderSeasons();renderTemplates();renderPhrases();renderCombined();update();
 })();

@@ -196,3 +196,33 @@ for(const width of [320,390,1440]){
   }finally{await context.close();}
  });
 }
+
+for(const width of [320,390,1440]){
+ test('school year filtering and easy Japanese at '+width+'px',async()=>{
+  const {context,page,errors,external}=await session(width);
+  try{
+   await page.locator('#seasonTools summary').click();
+   await page.locator('#seasons [data-id="early-summer"]').click();
+   assert.equal(await page.locator('.choose[data-id="pool-question"]').count(),1);
+   assert.equal(await page.locator('.choose[data-id="absence"]').count(),0);
+   await page.locator('.choose[data-id="pool-question"]').click();
+   assert.ok((await page.locator('#draft').inputValue()).includes('水泳学習'));
+   await page.locator('#language [data-value="easy"]').click();
+   assert.equal(await page.locator('#copy').isDisabled(),true);
+   await page.locator('#fact').fill('7月1日 10時に確認します。');
+   await page.locator('#generate').click();
+   const easy=await page.locator('#draft').inputValue();
+   assert.ok(easy.includes('プールの授業')&&easy.includes('7月1日 10時に確認します。'));
+   assert.equal(await page.locator('#riskCheck').isVisible(),true);
+   await page.locator('#reviewed').check();
+   assert.equal(await page.locator('#copy').isDisabled(),true);
+   await page.locator('#safetyReviewed').check();
+   assert.equal(await page.locator('#copy').isEnabled(),true);
+   await page.locator('#seasons [data-id="all"]').click();
+   assert.equal(await page.locator('.choose[data-id="absence"]').count(),1);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   if(width===390)await page.screenshot({path:path.join(artifacts,'easy-ja-390.png'),fullPage:true});
+  }finally{await context.close();}
+ });
+}
