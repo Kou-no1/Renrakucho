@@ -1,0 +1,36 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../engine.js');
+const checks = [
+ ['unique ids',()=>new Set(E.templates.map(t=>t.id)).size===E.templates.length],
+ ['valid groups',()=>E.templates.every(t=>E.groups.some(g=>g[0]===t.group))],
+ ['all template texts',()=>E.templates.every(t=>E.build(t.id).length>10&&!E.build(t.id).includes('{child}'))],
+ ['reply filter',()=>E.search().every(t=>t.mode==='reply')],
+ ['out filter',()=>E.search({mode:'out'}).every(t=>t.mode==='out')],
+ ['query',()=>E.search({query:'宿題'}).some(t=>t.id==='homework')],
+ ['multi query',()=>E.search({query:'宿題 質問'}).some(t=>t.id==='homework-question')],
+ ['favorite filter',()=>E.search({mode:'all',favorites:['absence']}).length===1],
+ ['empty favorites',()=>E.search({favorites:[]}).length===0],
+ ['suggest',()=>E.suggest('熱があり欠席します').some(t=>t.id==='absence')],
+ ['no suggestion',()=>E.suggest('').length===0],
+ ['anonymous',()=>E.build('anxiety').includes('お子さん')],
+ ['name',()=>E.build('anxiety',{name:'A',honorific:'くん'}).includes('Aくん')],
+ ['no duplicate suffix',()=>E.build('anxiety',{name:'Aさん'}).includes('Aさん')&&!E.build('anxiety',{name:'Aさん'}).includes('Aさんさん')],
+ ['literal replacement',()=>E.build('anxiety',{name:'$&'}).includes('$&さん')],
+ ['detail',()=>E.build('absence',{length:'detail'}).length>E.build('absence',{length:'normal'}).length],
+ ['short',()=>E.build('absence',{length:'short'}).length<E.build('absence',{length:'normal'}).length],
+ ['fact',()=>E.build('absence',{fact:'プリントは保管しています'}).includes('プリントは保管しています。')],
+ ['no invented actions',()=>!E.build('fight').includes('指導しました')],
+ ['risk template',()=>E.assess({id:'bullying',draft:'ご連絡ありがとうございます'}).sensitive],
+ ['risk memo',()=>E.assess({id:'absence',message:'いじめが心配です',draft:'返信'}).sensitive],
+ ['urgent',()=>E.assess({message:'呼吸困難',draft:'返信'}).urgent],
+ ['placeholder',()=>E.assess({draft:'〇〇の件'}).placeholder],
+ ['copy review',()=>!E.canCopy({id:'absence',draft:'返信'})],
+ ['copy normal',()=>E.canCopy({id:'absence',draft:'返信',reviewed:true})],
+ ['copy risk',()=>!E.canCopy({id:'bullying',draft:'返信',reviewed:true})],
+ ['copy risk reviewed',()=>E.canCopy({id:'bullying',draft:'返信',reviewed:true,safetyReviewed:true})],
+ ['copy stale',()=>!E.canCopy({draft:'返信',reviewed:true,stale:true})],
+ ['copy placeholder',()=>!E.canCopy({draft:'【要確認】',reviewed:true})],
+ ['specific prompt',()=>E.assess({id:'praise-out',draft:'返信'}).needsSpecific]
+];
+for(const [name, check] of checks) test(name,()=>assert.ok(check()));
