@@ -16,9 +16,9 @@
 </head>
 <body>
 <a class="skip" href="#main">本文へ</a>
-<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.5</span></div></header>
+<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.6</span></div></header>
 <main id="main" class="layout">
-<section class="intro"><div><p class="eyebrow">先生の文章作成デスク</p><h2>どんな連絡を作りますか？</h2><p>場面を選んで下書きへ。事実を加えて、あなたの言葉に。</p></div><details class="privacy"><summary><strong>入力内容は端末内で処理</strong></summary><small>本アプリは児童名・相談内容・下書きを外部送信・永続保存しません。お気に入りの文例IDのみ保存。ブラウザや端末の履歴、コピー先は学校のルールに従って管理してください。</small></details></section>
+<section class="intro"><div><p class="eyebrow">先生の文章作成デスク</p><h2>どんな連絡を作りますか？</h2><p>場面を選んで下書きへ。事実を加えて、確認してコピー。</p><div class="top-help"><a href="tutorial.html" class="help-link">使い方を図で見る →</a><button type="button" id="newReply" class="secondary" hidden>新しい連絡を作る</button></div></div><details class="privacy"><summary><strong>入力内容は端末内で処理</strong></summary><small>本アプリは児童名・相談内容・下書きを外部送信・永続保存しません。お気に入りの文例IDのみ保存。ブラウザや端末の履歴、コピー先は学校のルールに従って管理してください。</small></details></section>
 <section class="entry" aria-labelledby="entryTitle"><h2 id="entryTitle" class="sr">目的から始める</h2>
 <div class="entry-grid" id="entryCards" role="group" aria-label="目的から始める">
 <button class="action-card" type="button" data-route="reply" aria-pressed="true"><span class="card-copy"><span class="entry-kicker">日常の連絡</span><strong>保護者に返信する</strong><span class="entry-desc">欠席・宿題・質問への返信</span><span class="entry-link">返信文を探す →</span></span><span class="mini-preview reply-preview" aria-hidden="true"><span class="bubble incoming">発熱のため<br>欠席します。</span><span class="bubble outgoing">どうぞお大事に<br>なさってください。</span></span></button>
@@ -60,7 +60,7 @@
 <div class="draft-head"><span id="draftLabel" class="muted">未作成</span><span id="charCount" class="muted">0文字</span></div>
 <label for="draft" class="sr">返信の下書き（直接編集可能）</label>
 <textarea id="draft" class="draft" rows="12" autocomplete="off" spellcheck="false" maxlength="8000" placeholder="文例を選ぶか、ご自身の文章を入力してください。自由に修正できます。"></textarea>
-<p id="draftStatus" class="status" role="status">文例を選んで下書きを作ってください。</p>
+<p id="draftStatus" class="status" role="status">文例を選んで下書きを作ってください。</p><div id="draftRecovery" class="draft-recovery" hidden><p>選び直した条件は、まだ下書きに反映されていません。</p><button id="rebuildHere" type="button" class="secondary">今の条件で作り直す →</button><p id="recoveryHint" class="muted"></p></div>
 <div id="warnings" aria-live="polite"></div>
 <section class="review-tools" aria-labelledby="reviewToolsTitle">
 <h3 id="reviewToolsTitle">伝わり方を見直す</h3><p class="muted">断定・過度な約束・責任の押し付けなど、見直したい表現を探します。文脈により適切な表現もあります。</p>
@@ -76,6 +76,6 @@
 </div>
 </div>
 </main>
-<footer><a href="guide.html" class="footer-link">先生向け：使い方と保護者対応のポイント</a><p>「あったらいいのに」を、作ってる。</p><small>© 2026 まなびたね / 本ツールは文例作成支援であり、学校としての判断を代替しません。</small></footer>
+<footer><a href="tutorial.html" class="footer-link">図で見る使い方</a><a href="guide.html" class="footer-link">先生向け：使い方と保護者対応のポイント</a><p>「あったらいいのに」を、作ってる。</p><small>© 2026 まなびたね / 本ツールは文例作成支援であり、学校としての判断を代替しません。</small></footer>
 </body>
 </html>

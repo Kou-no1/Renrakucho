@@ -6,7 +6,7 @@ const path=require('node:path');
 const { chromium }=require('playwright');
 const root=path.resolve(__dirname,'..');
 const artifacts=path.join(root,'artifacts','qa');
-const allowed=new Set(['index.html','style.css','engine.js','review.js','app.js','favicon.svg','guide.html','phone.html','phone-data.js','phone.js']);
+const allowed=new Set(['index.html','style.css','engine.js','review.js','app.js','favicon.svg','guide.html','phone.html','phone-data.js','phone.js','tutorial.html']);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
 let server,browser,url;
 before(async()=>{
@@ -223,6 +223,60 @@ for(const width of [320,390,1440]){
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    if(width===390)await page.screenshot({path:path.join(artifacts,'easy-ja-390.png'),fullPage:true});
+  }finally{await context.close();}
+ });
+}
+
+test('new reply and navigation guard preserve or erase the draft as chosen',async()=>{
+ const {context,page,errors,external}=await session(390);
+ try{
+  await page.locator('.choose[data-id="absence"]').click();
+  const original=await page.locator('#draft').inputValue();
+  assert.equal(await page.locator('#newReply').isVisible(),true);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.locator('#newReply').click();
+  assert.equal(await page.locator('#draft').inputValue(),original);
+  await page.locator('#fact').fill('架空の確認事項です。');
+  assert.equal(await page.locator('#draftRecovery').isVisible(),true);
+  assert.equal(await page.locator('#copy').isDisabled(),true);
+  await page.locator('#rebuildHere').click();
+  assert.match(await page.locator('#draft').inputValue(),/架空の確認事項/);
+  assert.equal(await page.locator('#draftRecovery').isVisible(),false);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.locator('.top-help a[href="tutorial.html"]').click();
+  assert.ok(page.url().endsWith('/'));
+  assert.match(await page.locator('#draft').inputValue(),/架空の確認事項/);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('.top-help a[href="tutorial.html"]').click();
+  await page.locator('.tutorial-menu').waitFor();
+  assert.ok(page.url().endsWith('/tutorial.html'));
+  await page.goBack();
+  await page.locator('.choose[data-id="absence"]').waitFor();
+  assert.equal(await page.locator('#draft').inputValue(),'');
+  assert.equal(await page.locator('#fact').inputValue(),'');
+  await page.locator('.choose[data-id="absence"]').click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#newReply').click();
+  assert.equal(await page.locator('#draft').inputValue(),'');
+  assert.equal(await page.locator('#copy').isDisabled(),true);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await context.close();}
+});
+for(const width of [320,390,1440]){
+ test('visual tutorial at '+width+'px',async()=>{
+  const {context,page,errors,external}=await session(width);
+  try{
+   await page.locator('.top-help a[href="tutorial.html"]').click();
+   await page.locator('.tutorial-menu').waitFor();
+   assert.equal(await page.locator('.tutorial-section').count(),5);
+   assert.equal(await page.locator('.tutorial-step').count(),15);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+   await page.locator('.tutorial-menu a[href="#phone"]').click();
+   assert.ok(page.url().endsWith('#phone'));
+   await page.locator('#phone .tutorial-back').click();
+   await page.locator('.phone-card').first().waitFor();
+   assert.equal(await page.locator('.phone-card').count(),12);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   }finally{await context.close();}
  });
 }

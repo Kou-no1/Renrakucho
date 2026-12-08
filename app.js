@@ -12,6 +12,7 @@
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))favorites=[...new Set(saved.filter(x=>typeof x==="string"&&E.templates.some(t=>t.id===x)))];}catch{}
  const fields=["name","fact","action","request"];
  const read=id=>$(id).value;
+ const hasWork=()=>["memo","draft","query",...fields].some(id=>read(id).trim());
  const context=()=>({id:selected?.id,ids:multi?combined:[],message:read("memo"),draft:read("draft"),fact:read("fact"),action:read("action"),request:read("request")});
  const status=s=>{$("draftStatus").textContent=s;};
  const node=(tag,cls,str)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(str!==undefined)x.textContent=str;return x;};
@@ -35,6 +36,12 @@
   $("copy").disabled=copying||!generated||!E.canCopy({...data,reviewed:$("reviewed").checked,safetyReviewed:$("safetyReviewed").checked,stale});
   $("copy").textContent=copying?"コピー中…":"文章をコピーする →";
   $("generate").disabled=multi?!combined.length:!selected;
+  $("newReply").hidden=!hasWork();
+  $("newReply").disabled=copying;
+  $("reset").disabled=copying;
+  $("draftRecovery").hidden=!stale;
+  $("rebuildHere").disabled=$("generate").disabled||copying;
+  $("recoveryHint").textContent=$("generate").disabled?"先に返信する場面を選んでください。":"編集した文章がある場合は、置き換える前に確認します。";
   $("languageHint").textContent=prefs.language==="easy"?"短い文と分かりやすい言葉を使った文例です。先生が入力した事実・お願い等は自動変換しません。日付、時間、必要な行動を分かりやすく書いてください。":"通常の日本語で、選んだ文体・文章量に合わせて文例を作ります。";
   $("combineEntry").hidden=mode!=="reply";$("combinePanel").hidden=!multi;
   $("combineToggle").setAttribute("aria-pressed",String(multi));
@@ -175,7 +182,7 @@
  $("entryCards").addEventListener("click",e=>{const b=e.target.closest("button[data-route]");if(b)applyRoute(b.dataset.route,true);});
  $("modes").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)changeMode(b.dataset.mode);});
  ["honorific","tone","length","language"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(b&&prefs[id]!==b.dataset.value){prefs[id]=b.dataset.value;syncButtons(id,"value",prefs[id]);dirty();}}));
- $("query").addEventListener("input",renderTemplates);
+ $("query").addEventListener("input",()=>{renderTemplates();update();});
  $("favoritesOnly").addEventListener("click",()=>applyRoute(onlyFavorites?"reply":"favorites"));
  fields.forEach(id=>$(id).addEventListener("input",dirty));
  $("memo").addEventListener("input",()=>{renderSuggestions();resetReview();update();});
@@ -188,6 +195,7 @@
   if(moveFocus){$("draftTitle").scrollIntoView({block:"start"});$("draft").focus({preventScroll:true});}
  }
  $("generate").addEventListener("click",()=>makeDraft());
+ $("rebuildHere").addEventListener("click",()=>makeDraft(false));
  function onDraftEdit(message){
   if(!generated&&!selected&&read("draft").trim()){generated=true;manual=true;stale=false;}
   if(generated)edited=true;
@@ -261,8 +269,8 @@
   catch{$("draft").focus();$("draft").select();status("自動コピーが利用できません。選択された文章を Ctrl+C（Macは⌘C）または長押しでコピーしてください。");}
   finally{copying=false;update();}
  });
- function reset(){
-  if([read("memo"),read("draft"),...fields.map(read)].some(x=>x.trim())&&!window.confirm("入力内容と下書きをすべて消去しますか？ お気に入りは残ります。"))return;
+ function reset({ask=true,focus=true}={}){
+  if(ask&&(copying||(hasWork()&&!window.confirm("入力内容と下書きをすべて消去しますか？ お気に入りは残ります。"))))return;
   mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";multi=false;combined=[];renderCombined();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;phraseGroup="receive";
   $("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";$("phraseTools").open=false;renderPhrases();
   prefs={honorific:"さん",tone:"polite",length:"normal",language:"normal"};
@@ -271,11 +279,16 @@
   $("chosen").textContent="文例を選択してください。";$("favoritesOnly").setAttribute("aria-pressed","false");
   syncButtons("modes","mode",mode);syncButtons("entryCards","route",route);$("routeHint").textContent="文例を選ぶと最初の下書きができます。";Object.keys(prefs).forEach(id=>syncButtons(id,"value",prefs[id]));
   resetReview();renderCats();renderTemplates();renderSuggestions();status("入力内容を消去しました。文例を選んでください。");update();
-  $("entryCards").querySelector("button").focus();
+  if(focus){$("entryCards").querySelector("button").focus({preventScroll:true});$("entryCards").scrollIntoView({block:"start"});}
  }
- $("reset").addEventListener("click",reset);
+ $("reset").addEventListener("click",()=>reset());
+ $("newReply").addEventListener("click",()=>reset());
+ document.querySelectorAll('a[href="guide.html"],a[href="phone.html"],a[href="tutorial.html"]').forEach(a=>a.addEventListener("click",e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  if(hasWork()&&!window.confirm("別のページへ移動すると、今の入力内容と下書きは消去されます。移動しますか？"))e.preventDefault();
+ }));
  // Do not restore sensitive form fields when returning via browser back/forward cache.
- window.addEventListener("pagehide",()=>{["memo","draft","query",...fields].forEach(id=>$(id).value="");resetReview();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;$("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";});
+ window.addEventListener("pagehide",()=>{reset({ask:false,focus:false});});
  window.addEventListener("pageshow",e=>{if(e.persisted){status("ページに戻ったため、入力内容を消去しました。");renderTemplates();renderSuggestions();update();}});
  renderCats();renderSeasons();renderTemplates();renderPhrases();renderCombined();update();
 })();
