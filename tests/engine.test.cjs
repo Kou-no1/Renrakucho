@@ -39,3 +39,16 @@ test('care route shows only sensitive replies',()=>{const c=E.routeConfig('care'
 test('favorites route spans both modes',()=>{const c=E.routeConfig('favorites');assert.equal(c.onlyFavorites,true);assert.equal(E.search({...c,favorites:['absence','event-out']}).length,2);});
 test('invalid route defaults safely',()=>assert.deepEqual(E.routeConfig('__proto__'),E.routeConfig('reply')));
 test('urgent language always triggers additional review',()=>{const r=E.assess({message:'意識がない',draft:'確認します。'});assert.ok(r.urgent&&r.sensitive);assert.equal(E.canCopy({message:'意識がない',draft:'確認します。',reviewed:true}),false);});
+
+test('80 templates and 55 replies',()=>{assert.equal(E.templates.length,80);assert.equal(E.search().length,55);assert.equal(E.search({mode:'out'}).length,25);});
+test('combined ids deduplicate and reject outgoing or unknown ids',()=>assert.deepEqual(E.replyIds(['absence','absence','event-out','missing','homework']),['absence','homework']));
+test('maximum four valid replies',()=>assert.equal(E.replyIds(['absence','fever','recovery','homework','forgot']).length,4));
+test('combined blank and single selection behavior',()=>{assert.equal(E.buildMany([]),'');assert.equal(E.buildMany(['absence']),E.build('absence'));});
+test('combine respects selected topic order and one closing',()=>{const x=E.buildMany(['absence','homework']);assert.ok(x.indexOf('欠席の件')<x.indexOf('宿題について'));assert.equal(x.split('どうぞよろしくお願いいたします。').length,2);});
+test('combined fact appended only once',()=>{const x=E.buildMany(['absence','homework'],{fact:'プリントを保管しています'});assert.equal(x.split('プリントを保管しています。').length,2);});
+test('combined child name and honorific',()=>assert.ok(E.buildMany(['bullying','morning'],{name:'A',honorific:'くん'}).includes('Aくん')));
+test('risk assessment checks non-first selected template even after manual edit',()=>{assert.ok(E.assess({id:'absence',ids:['absence','accommodation'],draft:'ご連絡ありがとうございます。'}).sensitive);assert.equal(E.canCopy({id:'absence',ids:['absence','accommodation'],draft:'ご連絡ありがとうございます。',reviewed:true}),false);});
+test('combined risk review permits copy only when confirmed',()=>assert.ok(E.canCopy({ids:['absence','accommodation'],draft:'ご連絡ありがとうございます。',reviewed:true,safetyReviewed:true})));
+test('new specific outgoing templates request confirmed details',()=>assert.ok(E.assess({id:'support-progress-out',draft:'経過を共有します。'}).needsSpecific));
+test('all added rows have valid group and draft',()=>assert.ok(E.templates.slice(56).every(t=>E.groups.some(g=>g[0]===t.group)&&E.build(t.id).length>10)));
+test('combined length controls additional detail',()=>assert.ok(E.buildMany(['absence','homework'],{length:'detail'}).length>E.buildMany(['absence','homework'],{length:'short'}).length));

@@ -71,7 +71,31 @@ const engine=(function makeEngine(){
  ["positive","growth","reply","家庭での頑張り・成長","頑張り 成長 できた うれしい","ご家庭での素敵なご様子をお知らせいただきありがとうございます。","{child}の頑張りを大切にしていきたいと思います。",0],
  ["praise-out","growth","out","学校での頑張り・成長","頑張り 成長 褒める","{child}の学校での頑張りをお伝えしたく、ご連絡しました。","ご家庭でもぜひ話題にしていただけるとうれしいです。",0],
  ["friend-good","growth","out","友人とのよい関わり","友達 仲良し 良い","{child}の友達との関わりについて、うれしい様子をお伝えしたくご連絡しました。","これからも本人のよいところを大切にしていきたいと思います。",0],
- ["general","concern","reply","その他の連絡への返信","その他 連絡 承知","ご連絡いただきありがとうございます。内容を承知しました。","必要な点については確認しながら対応したいと思います。",0]
+ ["general","concern","reply","その他の連絡への返信","その他 連絡 承知","ご連絡いただきありがとうございます。内容を承知しました。","必要な点については確認しながら対応したいと思います。",0],
+ ["absence-material","health","reply","欠席中のプリント・教材","欠席 プリント 教材 受け取り 配布物","欠席中の教材についてご相談いただきありがとうございます。お渡しする内容や方法を確認したいと思います。","ご家庭のご負担にならない方法を考えたいと思います。",0],
+ ["attendance-restriction","health","reply","出席停止・登校時期の確認","出席停止 感染症 登校時期 インフルエンザ","登校時期についてのご連絡ありがとうございます。学校の取り扱いに沿って、必要な確認をさせてください。","医療機関からの指示や学校からの案内をご確認ください。",1],
+ ["doctor-visit","health","reply","通院・検査の連絡","通院 検査 診察 病院","通院についてお知らせいただきありがとうございます。どうぞお気をつけてお出かけください。","登校や学習について配慮が必要なことがございましたら、お知らせください。",0],
+ ["return-support","attendance","reply","久しぶりの登校への配慮","久しぶり 登校 復帰 緊張 別室","久しぶりの登校についてご相談いただきありがとうございます。お子さんが安心して過ごせる方法を考えたいと思います。","必要な配慮や当日の過ごし方について、学校の状況を確認してご相談させてください。",1],
+ ["weather-arrival","attendance","reply","天候・交通による登校相談","雨 雪 台風 交通 通学 遅延","登校についてお知らせいただきありがとうございます。安全を優先し、学校の案内や連絡方法に沿ってご確認ください。","ご不明な点がありましたら、学校にお知らせください。",1],
+ ["home-study","study","reply","家庭学習の進め方","家庭学習 勉強 方法 自主学習","家庭学習についてご相談いただきありがとうございます。今の学習状況に合った取り組み方を考えたいと思います。","ご家庭で無理なく取り組める方法について、ご相談できればと思います。",0],
+ ["reading","study","reply","音読・読書の相談","音読 読書 本 読めない","音読や読書についてお知らせいただきありがとうございます。お子さんが困っているところを確認したいと思います。","取り組みやすい方法を一緒に考えていければと思います。",0],
+ ["device","study","reply","学習端末・ログインの不具合","端末 タブレット Chromebook ログイン パスワード 不具合","学習端末の不具合についてお知らせいただきありがとうございます。状況を確認したうえで、学校の手順に沿ってご案内したいと思います。","パスワードなどの認証情報は連絡帳に記載しないようお願いいたします。",0],
+ ["print-question","life","reply","配布物・提出期限の質問","プリント 配布物 締切 期限 提出日","配布物や提出期限についてご質問いただきありがとうございます。該当する案内を確認してお伝えしたいと思います。","行き違いがありましたらご容赦ください。",0],
+ ["lunch","life","reply","給食・食べる量の相談","給食 食べられない 食べる量 偏食 食事","給食についてのご相談ありがとうございます。お子さんのご様子と学校での対応について確認したいと思います。","ご家庭でのご様子も、差し支えない範囲でお聞かせください。",1],
+ ["toilet","support","reply","トイレ・着替えへの配慮","トイレ 排泄 着替え おもらし","学校生活での配慮についてお知らせいただきありがとうございます。お子さんの気持ちとプライバシーを大切にしたいと思います。","必要な支援について、関係者と確認しながらご相談させてください。",1],
+ ["sensory","support","reply","音・刺激への不安","音 騒音 刺激 感覚 過敏","刺激や環境についてご相談いただきありがとうございます。どのような場面で負担を感じているのか確認したいと思います。","お子さんが安心して過ごせる環境や配慮について一緒に考えたいと思います。",1],
+ ["class-anxiety","support","reply","発表・活動への不安","発表 緊張 発表会 活動 不安","活動への不安についてお知らせいただきありがとうございます。お子さんのお気持ちを大切にしたいと思います。","実際の活動内容や必要な配慮を確認して、ご相談できればと思います。",1],
+ ["school-rule","concern","reply","校内の決まりへの質問","校則 決まり ルール 規則","学校の決まりについてご質問いただきありがとうございます。該当する取り扱いや説明を確認したいと思います。","必要に応じて学校内で確認し、改めてお伝えします。",0],
+ ["misunderstanding","concern","reply","行き違い・認識の違い","行き違い 認識 誤解 聞いていない","お知らせいただきありがとうございます。認識に違いがある点について、経緯を丁寧に確認したいと思います。","確認した内容を整理し、必要に応じて改めてお話ししたいと思います。",1],
+ ["private-concern","concern","reply","他の児童についての問い合わせ","相手の名前 他の児童 誰が 相手の家庭","ご心配なことをお知らせいただきありがとうございます。個人情報に配慮しながら、確認できる事実や学校としての対応をお伝えしたいと思います。","詳しい内容は必要な連絡方法を確認したうえでご相談させてください。",1],
+ ["school-injury-question","medical","reply","帰宅後にけがの相談","帰宅後 痛い 転んだ ぶつけた けが","帰宅後のご様子をお知らせいただきありがとうございます。学校で確認できる状況と実際に行った対応を整理してお伝えしたいと思います。","現在のご様子についてもお聞かせください。緊急時は安全を優先してください。",1],
+ ["pe-care","medical","reply","体育・運動への配慮","体育 見学 運動 制限 けが","体育や運動についてお知らせいただきありがとうございます。必要な配慮や学校の手順を確認させてください。","医療機関の指示など、学校への共有が必要な内容についてご相談ください。",1],
+ ["meeting-followup","meeting","reply","面談後の追加相談","面談後 追加 相談 話し忘れ","面談後に改めてご相談いただきありがとうございます。気になっている点をお聞かせください。","必要に応じて次の相談方法や時期を確認させてください。",0],
+ ["event-items","event","reply","行事の服装・持ち物","服装 持ち物 遠足 弁当 水筒","行事の服装や持ち物についてご質問いただきありがとうございます。学校からの案内を確認したうえでお伝えしたいと思います。","ご不明な点がございましたら、お知らせください。",0],
+ ["item-deadline-out","life","out","提出期限・準備の再案内","提出期限 持ち物 準備 再案内","提出物や準備について、改めてご案内いたします。","必要な内容をご確認いただけますと幸いです。",0],
+ ["device-out","study","out","学習端末利用のお知らせ","端末 タブレット 利用 学習","学習端末の利用についてお知らせいたします。","利用方法や注意事項について、ご確認をお願いいたします。",0],
+ ["schedule-out","meeting","out","面談日程の再確認","面談 日時 場所 再確認","面談の日程について改めて確認させていただきたく、ご連絡しました。","日時や場所をご確認いただけますと幸いです。",0],
+ ["support-progress-out","support","out","支援の経過を共有する","支援 経過 様子 配慮","{child}の学校での支援について、経過を共有したくご連絡しました。","ご本人の気持ちやご家庭での様子も大切にしながら、今後の支援を相談できればと思います。",1]
  ];
  const templates=rows.map(([id,group,mode,title,keywords,core,detail,risk])=>({id,group,mode,title,keywords,core,detail,risk:!!risk}));
  const tones={polite:{out:"いつもお世話になっております。",close:"どうぞよろしくお願いいたします。"},warm:{out:"いつもありがとうございます。",close:"何かございましたら、お知らせください。"},plain:{out:"",close:"よろしくお願いいたします。"}};
@@ -98,6 +122,26 @@ const engine=(function makeEngine(){
   const parts=[length==="short"||t.mode==="reply"?"":tone.out,expand(t.core),punct(options.fact),punct(options.action),punct(options.request),length==="detail"?expand(t.detail):"",length==="short"?"":tone.close];
   return [...new Set(parts.filter(Boolean))].join(length==="short"?"":"\n");
  }
+ const combinedCore={"absence":"欠席の件、承知しました。どうぞお大事になさってください。","fever":"体調についても承知しました。どうぞお大事になさってください。","recovery":"回復後の登校は、無理のないよう体調を大切にしてください。","long-absence":"欠席が続いていることについて、ご家庭での様子も大切にしながら今後のことを一緒に考えたいと思います。","late":"遅れて登校される件、承知しました。どうぞお気をつけてお越しください。","leave":"早退・お迎えについても、時刻や引き渡し方法を確認させてください。","route":"下校方法の変更について、安全な引き渡しのため学校の手続きに沿って確認させてください。","morning":"登校については、{child}のお気持ちを大切にし、無理のない方法を一緒に考えたいと思います。","homework":"宿題についての事情も承知しました。","homework-question":"宿題については、内容を確認したうえでお伝えしたいと思います。","study-worry":"学習について、{child}が困っているところを丁寧に確認したいと思います。","test":"学習や評価については、具体的な状況を確認したうえでお話ししたいと思います。","forgot":"持ち物についてのご連絡も承知しました。","lost":"なくし物についても、学校での状況を確認したいと思います。","fight":"友人関係のトラブルについては、事実関係と{child}のお気持ちを丁寧に確認したいと思います。","bullying":"いじめに関するお申し出を重く受け止めております。{child}の安心・安全を大切にし、学校として確認したいと思います。","friend-worry":"友人関係については、{child}が安心して過ごせることを大切にしたいと思います。","anxiety":"学校生活への不安についても、{child}のお気持ちを大切にしたいと思います。","accommodation":"必要な配慮について、学校で具体的にどのような支援ができるか確認したいと思います。","home-change":"ご家庭での変化についても、{child}のお気持ちに配慮したいと思います。","complaint":"学校へのご意見についても、内容や経緯を丁寧に確認したいと思います。","teacher-concern":"学校での対応へのお申し出について、経緯を丁寧に確認したいと思います。","apology":"確認した学校側の誤りについては、ご迷惑をおかけし申し訳ございません。","pending":"すぐに確定した回答ができない点については、確認したうえでご連絡方法をご相談させてください。","injury":"けがや痛みについても承知しました。どうぞお大事になさってください。","medication":"お薬については、安全のため対応の可否や手順を学校の取り決めに沿って確認させてください。","allergy":"アレルギーについては、安全に関わるため学校の手順に沿って確認させてください。","meeting-reply":"面談のご希望も承知しました。日程や方法を確認させてください。","schedule":"日程変更についても、調整できる日時を確認したいと思います。","after-meeting":"面談ではこちらこそ、お時間をいただきありがとうございました。","event-reply":"行事についてのご質問は、内容を確認したうえでお伝えしたいと思います。","event-absence":"行事への参加についても、必要な対応を確認させてください。","thanks":"温かいお言葉もいただき、ありがとうございます。","positive":"ご家庭での素敵なご様子もお知らせくださり、ありがとうございます。","general":"その他のお知らせについても、必要な点を確認したいと思います。"};
+ const MAX_COMBINED=4;
+ function replyIds(ids){
+  if(!Array.isArray(ids))return [];
+  return [...new Set(ids)].filter(id=>templates.some(t=>t.id===id&&t.mode==="reply")).slice(0,MAX_COMBINED);
+ }
+ function buildMany(ids,options={}){
+  const chosen=replyIds(ids);
+  if(!chosen.length)return "";
+  if(chosen.length===1)return build(chosen[0],options);
+  const name=clean(options.name),honor=["さん","くん","ちゃん",""].includes(options.honorific)?options.honorific:"さん";
+  const child=name?(honor&&name.endsWith(honor)?name:name+honor):"お子さん";
+  const expand=s=>s.replace(/\{child\}/g,()=>child);
+  const tone=tones[options.tone]||tones.polite;
+  const length=["short","normal","detail"].includes(options.length)?options.length:"normal";
+  const topics=chosen.map(id=>templates.find(t=>t.id===id));
+  const paragraphs=topics.map(t=>[expand(combinedCore[t.id]||t.core),length==="detail"?expand(t.detail):""].filter(Boolean).join("\n"));
+  const parts=[length==="short"?"":"ご連絡いただきありがとうございます。",...paragraphs,punct(options.fact),punct(options.action),punct(options.request),length==="short"?"":tone.close];
+  return [...new Set(parts.filter(Boolean))].join(length==="short"?"\n":"\n\n");
+ }
  function routeConfig(route){
   const routes={reply:{mode:"reply",onlyFavorites:false,riskOnly:false},out:{mode:"out",onlyFavorites:false,riskOnly:false},care:{mode:"reply",onlyFavorites:false,riskOnly:true},favorites:{mode:"all",onlyFavorites:true,riskOnly:false}};
   return Object.prototype.hasOwnProperty.call(routes,route)?{...routes[route]}:{...routes.reply};
@@ -105,16 +149,16 @@ const engine=(function makeEngine(){
  const riskPattern=/いじめ|虐待|自殺|自傷|死にたい|暴力|暴行|けが|怪我|事故|骨折|アレルギー|服薬|投薬|アナフィラキシー|苦情|脅迫|性被害|行方不明|不登校|パニック|意識不明|呼吸困難|出血|警察|救急|差別|体罰|殺す/;
  const urgentPattern=/意識がない|意識不明|呼吸困難|息ができない|大量出血|アナフィラキシー|行方不明|自殺する|死にたい|殺す|今すぐ危険|救急車/;
  const placeholder=/[〇○◯]{2,}|【[^】]+】|\{[^}]+\}|\bTODO\b|\[要確認\]/i;
- function assess({id,message="",draft="",fact="",action="",request=""}={}){
-  const t=templates.find(x=>x.id===id);
+ function assess({id,ids=[],message="",draft="",fact="",action="",request=""}={}){
+  const chosen=templates.filter(x=>x.id===id||(Array.isArray(ids)&&ids.includes(x.id)));
   const text=[message,draft,fact,action,request].join(" ");
-  return {sensitive:!!(t?.risk||riskPattern.test(text)||urgentPattern.test(text)),urgent:urgentPattern.test(text),placeholder:placeholder.test(draft),empty:!clean(draft),needsSpecific:!!(t&&["apology","injury-out","praise-out","friend-good","event-out","event-report","item-out","clothes-out","submission-out","study-out","focus-out","routine-out"].includes(t.id)&&!clean(fact)&&!clean(action)&&!clean(request))};
+  return {sensitive:!!(chosen.some(t=>t.risk)||riskPattern.test(text)||urgentPattern.test(text)),urgent:urgentPattern.test(text),placeholder:placeholder.test(draft),empty:!clean(draft),needsSpecific:!!(chosen.some(t=>["apology","injury-out","praise-out","friend-good","event-out","event-report","item-out","clothes-out","submission-out","study-out","focus-out","routine-out","item-deadline-out","device-out","schedule-out","support-progress-out"].includes(t.id))&&!clean(fact)&&!clean(action)&&!clean(request))};
  }
- function canCopy({id,message,draft,fact,action,request,reviewed=false,safetyReviewed=false,stale=false}={}){
-  const r=assess({id,message,draft,fact,action,request});
+ function canCopy({id,ids,message,draft,fact,action,request,reviewed=false,safetyReviewed=false,stale=false}={}){
+  const r=assess({id,ids,message,draft,fact,action,request});
   return !stale&&!r.empty&&!r.placeholder&&reviewed&&(!r.sensitive||safetyReviewed);
  }
- return {groups,templates,search,suggest,build,assess,canCopy,routeConfig};
+ return {groups,templates,search,suggest,build,buildMany,replyIds,MAX_COMBINED,assess,canCopy,routeConfig};
 })();
 if(typeof module==='object'&&module.exports)module.exports=engine;else root.Renrakucho=engine;
 })(globalThis);

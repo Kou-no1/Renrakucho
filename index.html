@@ -16,7 +16,7 @@
 </head>
 <body>
 <a class="skip" href="#main">本文へ</a>
-<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.3</span></div></header>
+<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.4</span></div></header>
 <main id="main" class="layout">
 <section class="intro"><div><p class="eyebrow">先生の文章作成デスク</p><h2>どんな連絡を作りますか？</h2><p>場面を選んで下書きへ。事実を加えて、あなたの言葉に。</p></div><details class="privacy"><summary><strong>入力内容は端末内で処理</strong></summary><small>本アプリは児童名・相談内容・下書きを外部送信・永続保存しません。お気に入りの文例IDのみ保存。ブラウザや端末の履歴、コピー先は学校のルールに従って管理してください。</small></details></section>
 <section class="entry" aria-labelledby="entryTitle"><h2 id="entryTitle" class="sr">目的から始める</h2>
@@ -32,11 +32,12 @@
 <section class="panel" aria-labelledby="chooseTitle">
 <div class="step"><span>1</span><h2 id="chooseTitle" tabindex="-1">場面を選ぶ</h2></div>
 <div class="seg modes" id="modes" role="group" aria-label="文章の用途"><button type="button" data-mode="reply" aria-pressed="true">↩ 保護者への返信</button><button type="button" data-mode="out" aria-pressed="false">✉ 学校からの連絡</button></div>
+<div class="combine-entry" id="combineEntry"><button type="button" id="combineToggle" class="secondary combine-toggle" aria-pressed="false"><span><strong>複数の相談にまとめて返信する</strong><small>欠席 ＋ 宿題など、最大4つの文例を組み合わせる</small></span><span aria-hidden="true">＋</span></button></div>
 <details class="memo"><summary>保護者からの連絡をもとに文例を探す（任意）</summary><label for="memo">連絡の要点・キーワード</label><textarea id="memo" rows="3" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="例：発熱で欠席します。宿題についても相談したいです。"></textarea><small>氏名・住所・連絡先などは入力しないでください。キーワード照合のみで、AIによる文章生成ではありません。</small><div id="suggestions" class="suggestions" aria-live="polite"></div></details>
 <div class="search-row"><div class="search"><label for="query">文例を検索</label><input type="search" id="query" autocomplete="off" placeholder="例：宿題、いじめ、早退"></div><button class="favorite-toggle" id="favoritesOnly" type="button" aria-pressed="false">☆ お気に入り</button></div>
 <div id="categories" class="categories" role="group" aria-label="カテゴリ"></div>
 <p id="resultCount" class="muted count" aria-live="polite"></p>
-<div id="templates" class="templates"></div><p class="muted" id="routeHint" role="status">文例を選ぶと最初の下書きができます。</p><div class="step-links" id="stepLinks" hidden><a class="jump" href="#settingsTitle">内容を調整する ↓</a><a class="jump" href="#draftTitle">下書きを確認する ↓</a></div>
+<div id="templates" class="templates"></div><section id="combinePanel" class="combine-panel" hidden aria-labelledby="combineTitle"><h3 id="combineTitle">選んだ相談・返信の順序</h3><p id="combineCount" class="muted" role="status"></p><p class="muted">安全に関わる相談を優先し、必要な事実や対応は次の欄で追加してください。</p><div id="combineTopics" class="combine-topics"></div><button id="combineGenerate" type="button" class="primary" disabled>選んだ文例で下書きを作る →</button><p id="combineHint" class="muted">文例を選択してください。</p></section><p class="muted" id="routeHint" role="status">文例を選ぶと最初の下書きができます。</p><div class="step-links" id="stepLinks" hidden><a class="jump" href="#settingsTitle">内容を調整する ↓</a><a class="jump" href="#draftTitle">下書きを確認する ↓</a></div>
 </section>
 <section class="panel" aria-labelledby="settingsTitle">
 <div class="step"><span>2</span><h2 id="settingsTitle" tabindex="-1">内容を調整する</h2></div>

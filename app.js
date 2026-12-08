@@ -5,12 +5,13 @@
  if(!E||!R){$("draftStatus").textContent="文例データが読み込めませんでした。ページを再読み込みしてください。";return;}
  let mode="reply",group="all",selected=null,onlyFavorites=false,riskOnly=false,route="reply",generated=false,stale=false,edited=false,copying=false,manual=false;
  let reviewSnapshot=null,phraseGroup="receive",lastAppend=null;
+ let multi=false,combined=[];
  let prefs={honorific:"さん",tone:"polite",length:"normal"};
  let favorites=[];
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))favorites=[...new Set(saved.filter(x=>typeof x==="string"&&E.templates.some(t=>t.id===x)))];}catch{}
  const fields=["name","fact","action","request"];
  const read=id=>$(id).value;
- const context=()=>({id:selected?.id,message:read("memo"),draft:read("draft"),fact:read("fact"),action:read("action"),request:read("request")});
+ const context=()=>({id:selected?.id,ids:multi?combined:[],message:read("memo"),draft:read("draft"),fact:read("fact"),action:read("action"),request:read("request")});
  const status=s=>{$("draftStatus").textContent=s;};
  const node=(tag,cls,str)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(str!==undefined)x.textContent=str;return x;};
  function button(str,cls,handler,pressed){const b=node("button",cls,str);b.type="button";if(pressed!==undefined)b.setAttribute("aria-pressed",String(pressed));b.addEventListener("click",handler);return b;}
@@ -32,11 +33,15 @@
   if(stale)warn("設定が変更されています。下書きを作り直すまではコピーできません。");
   $("copy").disabled=copying||!generated||!E.canCopy({...data,reviewed:$("reviewed").checked,safetyReviewed:$("safetyReviewed").checked,stale});
   $("copy").textContent=copying?"コピー中…":"文章をコピーする →";
-  $("generate").disabled=!selected;
-  $("generate").textContent=generated?"下書きを作り直す →":"下書きを作る →";
+  $("generate").disabled=multi?!combined.length:!selected;
+  $("combineEntry").hidden=mode!=="reply";$("combinePanel").hidden=!multi;
+  $("combineToggle").setAttribute("aria-pressed",String(multi));
+  $("combineGenerate").disabled=!combined.length;
+  $("combineHint").textContent=combined.length?"選択順で下書きを作成します。":"文例を選択してください。";
+  $("generate").textContent=generated?"下書きを作り直す →":multi?"選んだ文例で下書きを作る →":"下書きを作る →";
   $("generateHint").textContent=!selected?"場面を選ぶと下書きを作成できます。":stale?"変更した条件で作り直してください。":generated?"下書きは作成済みです。必要に応じて条件を変更してください。":"選んだ文例から下書きを作成できます。";
   $("copyHint").textContent=!generated||r.empty?"文例を選ぶか、ご自身の文章を入力してください。":stale?"変更した設定で下書きを作り直してください。":r.placeholder?"未記入の表記を修正してください。":!$("reviewed").checked?"上の内容確認にチェックするとコピーできます。":r.sensitive&&!$("safetyReviewed").checked?"慎重な場面の追加確認にチェックしてください。":copying?"コピーしています。":"コピーする準備ができました。";
-  $("stepLinks").hidden=!selected;
+  $("stepLinks").hidden=multi?!combined.length:!selected;
   $("stepLinks").querySelector('a[href="#draftTitle"]').hidden=!generated;
   updateLanguage(data.draft);
  }
@@ -60,7 +65,48 @@
    b.dataset.id=id;el.appendChild(b);
   });
  }
+ function selectCombined(t,source){
+  if(t.mode!=="reply")return;
+  if(combined.includes(t.id))combined=combined.filter(id=>id!==t.id);
+  else if(combined.length<E.MAX_COMBINED)combined=[...combined,t.id];
+  else{$("combineCount").textContent="最大4つまでです。不要な文例を外してください。";return;}
+  selected=E.templates.find(t=>t.id===combined[0])||null;manual=false;
+  syncChosen();dirty();renderCombined();renderTemplates();
+  if(source==="grid")[...$("templates").querySelectorAll(".choose")].find(x=>x.dataset.id===t.id)?.focus();
+  else $("combinePanel").scrollIntoView({block:"nearest"});
+ }
+ function syncChosen(){
+  $("chosen").textContent=multi?(combined.length?"まとめ返信："+combined.map(id=>E.templates.find(t=>t.id===id).title).join(" ／ "):"返信文例を選択してください。"):(selected?(selected.mode==="reply"?"返信：":"学校からの連絡：")+selected.title:"文例を選択してください。");
+ }
+ function renderCombined(){
+  const el=$("combineTopics");el.replaceChildren();
+  $("combineCount").textContent=combined.length+" / "+E.MAX_COMBINED+" 件選択";
+  combined.forEach((id,i)=>{
+   const t=E.templates.find(x=>x.id===id),item=node("div","combine-topic");
+   const text=node("div","combine-topic-title",String(i+1)+". "+t.title+(t.risk?"（要確認）":""));
+   const actions=node("div","combine-topic-actions");
+   for(const [delta,label] of [[-1,"前へ"],[1,"後へ"]]){
+    const b=button(label,"secondary",()=>{
+     const next=i+delta;if(next<0||next>=combined.length)return;
+     [combined[i],combined[next]]=[combined[next],combined[i]];
+     selected=E.templates.find(t=>t.id===combined[0])||null;syncChosen();dirty();renderCombined();renderTemplates();
+     [...el.querySelectorAll("button")].find(x=>x.dataset.focus===id+":"+delta)?.focus();
+    });b.disabled=i+delta<0||i+delta>=combined.length;b.dataset.focus=id+":"+delta;b.setAttribute("aria-label",t.title+"を"+label+"移動");actions.appendChild(b);
+   }
+   const remove=button("外す","secondary",()=>{combined=combined.filter(x=>x!==id);selected=E.templates.find(t=>t.id===combined[0])||null;syncChosen();dirty();renderCombined();renderTemplates();$("combineToggle").focus();});
+   remove.setAttribute("aria-label",t.title+"を外す");actions.appendChild(remove);item.append(text,actions);el.appendChild(item);
+  });
+ }
+ $("combineToggle").addEventListener("click",()=>{
+  if(mode!=="reply")return;
+  multi=!multi;
+  if(multi){combined=selected?.mode==="reply"?[selected.id]:[];}
+  else{selected=E.templates.find(t=>t.id===combined[0])||null;combined=[];}
+  syncChosen();dirty();renderCombined();renderTemplates();renderSuggestions();update();
+ });
+ $("combineGenerate").addEventListener("click",()=>makeDraft());
  function choose(t,source="grid"){
+  if(multi){selectCombined(t,source);return;}
   if(selected?.id===t.id&&!stale&&generated)return;
   selected=t;manual=false;
   $("chosen").textContent=(t.mode==="reply"?"返信：":"学校からの連絡：")+t.title;
@@ -73,12 +119,13 @@
  function renderTemplates(){
   const el=$("templates"),prior=el.scrollTop;
   const ts=E.search({mode,group,query:read("query"),favorites:onlyFavorites?favorites:null,riskOnly});
-  $("resultCount").textContent=ts.length+"件の文例"+(riskOnly?" ／ 慎重な場面":onlyFavorites?" ／ お気に入り":"")+(selected?" ／ 選択中："+selected.title:"");
+  $("resultCount").textContent=ts.length+"件の文例"+(riskOnly?" ／ 慎重な場面":onlyFavorites?" ／ お気に入り":"")+(multi?" ／ 複数選択":selected?" ／ 選択中："+selected.title:"");
   el.replaceChildren();
   if(!ts.length){el.appendChild(node("div","empty",onlyFavorites&&!favorites.length?"まだお気に入りがありません。返信や連絡の文例にある ☆ を押して登録してください。":"該当する文例がありません。検索語やカテゴリを変えてください。"));return;}
   ts.forEach(t=>{
-   const card=node("div","template"+(selected?.id===t.id?" selected":""));
-   const chooseBtn=button(undefined,"choose",()=>choose(t),selected?.id===t.id);
+   const activeChoice=multi?combined.includes(t.id):selected?.id===t.id;
+   const card=node("div","template"+(activeChoice?" selected":""));
+   const chooseBtn=button(undefined,"choose",()=>choose(t),activeChoice);
    chooseBtn.dataset.id=t.id;
    chooseBtn.appendChild(node("span","template-title",t.title));
    const g=E.groups.find(x=>x[0]===t.group);
@@ -102,7 +149,7 @@
   const changed=next!==route;
   route=next;mode=config.mode;riskOnly=config.riskOnly;onlyFavorites=config.onlyFavorites;group="all";
   if(changed){
-   selected=null;$("chosen").textContent="文例を選択してください。";$("query").value="";dirty();
+   multi=false;combined=[];renderCombined();selected=null;$("chosen").textContent="文例を選択してください。";$("query").value="";dirty();
   }
   syncButtons("entryCards","route",route);syncButtons("modes","mode",mode);
   $("favoritesOnly").setAttribute("aria-pressed",String(onlyFavorites));
@@ -119,9 +166,10 @@
  fields.forEach(id=>$(id).addEventListener("input",dirty));
  $("memo").addEventListener("input",()=>{renderSuggestions();resetReview();update();});
  function makeDraft(moveFocus=true){
-  if(!selected)return;
+  if(multi?!combined.length:!selected)return;
   if(edited&&read("draft").trim()&&!window.confirm("編集した下書きを、新しい文章で置き換えますか？"))return;
-  $("draft").value=E.build(selected.id,{...prefs,...Object.fromEntries(fields.map(id=>[id,read(id)]))});
+  const options={...prefs,...Object.fromEntries(fields.map(id=>[id,read(id)]))};
+  $("draft").value=multi?E.buildMany(combined,options):E.build(selected.id,options);
   generated=true;stale=false;edited=false;manual=false;lastAppend=null;resetReview();status("下書きができました。必要に応じて直接編集してください。");update();
   if(moveFocus){$("draftTitle").scrollIntoView({block:"start"});$("draft").focus({preventScroll:true});}
  }
@@ -201,7 +249,7 @@
  });
  function reset(){
   if([read("memo"),read("draft"),...fields.map(read)].some(x=>x.trim())&&!window.confirm("入力内容と下書きをすべて消去しますか？ お気に入りは残ります。"))return;
-  mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;phraseGroup="receive";
+  mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";multi=false;combined=[];renderCombined();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;phraseGroup="receive";
   $("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";$("phraseTools").open=false;renderPhrases();
   prefs={honorific:"さん",tone:"polite",length:"normal"};
   ["memo","draft","query",...fields].forEach(id=>$(id).value="");
@@ -214,5 +262,5 @@
  // Do not restore sensitive form fields when returning via browser back/forward cache.
  window.addEventListener("pagehide",()=>{["memo","draft","query",...fields].forEach(id=>$(id).value="");resetReview();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;$("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";});
  window.addEventListener("pageshow",e=>{if(e.persisted){status("ページに戻ったため、入力内容を消去しました。");renderTemplates();renderSuggestions();update();}});
- renderCats();renderTemplates();renderPhrases();update();
+ renderCats();renderTemplates();renderPhrases();renderCombined();update();
 })();

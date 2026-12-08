@@ -166,3 +166,33 @@ for(const width of [320,375,390,768,1024,1440]){
   }finally{await context.close();}
  });
 }
+
+for(const width of [320,390,1440]){
+ test('multi-topic reply at '+width+'px',async()=>{
+  const {context,page,errors,external}=await session(width);
+  try{
+   await page.locator('#combineToggle').click();
+   await page.locator('.choose[data-id="absence"]').click();
+   await page.locator('.choose[data-id="homework"]').click();
+   assert.match(await page.locator('#combineCount').innerText(),/2 \/ 4/);
+   await page.getByRole('button',{name:'宿題ができなかったを前へ移動',exact:true}).click();
+   await page.locator('#combineGenerate').click();
+   const text=await page.locator('#draft').inputValue();
+   assert.ok(text.indexOf('宿題について')<text.indexOf('欠席の件'));
+   await page.locator('#reviewed').check();
+   assert.equal(await page.locator('#copy').isEnabled(),true);
+   await page.locator('.choose[data-id="accommodation"]').click();
+   assert.equal(await page.locator('#copy').isDisabled(),true);
+   await page.locator('#combineGenerate').click();
+   await page.locator('#draft').fill('ご連絡ありがとうございます。');
+   await page.locator('#reviewed').check();
+   assert.equal(await page.locator('#riskCheck').isVisible(),true);
+   assert.equal(await page.locator('#copy').isDisabled(),true);
+   await page.locator('#safetyReviewed').check();
+   assert.equal(await page.locator('#copy').isEnabled(),true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   if(width===390)await page.screenshot({path:path.join(artifacts,'combine-390.png'),fullPage:true});
+  }finally{await context.close();}
+ });
+}
