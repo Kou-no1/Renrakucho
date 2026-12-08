@@ -1,9 +1,10 @@
 /* Renrakucho v2 browser controller */
 (function app(){
  "use strict";
- const E=globalThis.Renrakucho, $=id=>document.getElementById(id), storageKey="manabitane.renrakucho.favorites.v2";
- if(!E){$("draftStatus").textContent="文例データが読み込めませんでした。ページを再読み込みしてください。";return;}
- let mode="reply",group="all",selected=null,onlyFavorites=false,riskOnly=false,route="reply",generated=false,stale=false,edited=false,copying=false;
+ const E=globalThis.Renrakucho, R=globalThis.RenrakuchoReview, $=id=>document.getElementById(id), storageKey="manabitane.renrakucho.favorites.v2";
+ if(!E||!R){$("draftStatus").textContent="文例データが読み込めませんでした。ページを再読み込みしてください。";return;}
+ let mode="reply",group="all",selected=null,onlyFavorites=false,riskOnly=false,route="reply",generated=false,stale=false,edited=false,copying=false,manual=false;
+ let reviewSnapshot=null,phraseGroup="receive",lastAppend=null;
  let prefs={honorific:"さん",tone:"polite",length:"normal"};
  let favorites=[];
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))favorites=[...new Set(saved.filter(x=>typeof x==="string"&&E.templates.some(t=>t.id===x)))];}catch{}
@@ -13,12 +14,12 @@
  const status=s=>{$("draftStatus").textContent=s;};
  const node=(tag,cls,str)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(str!==undefined)x.textContent=str;return x;};
  function button(str,cls,handler,pressed){const b=node("button",cls,str);b.type="button";if(pressed!==undefined)b.setAttribute("aria-pressed",String(pressed));b.addEventListener("click",handler);return b;}
- function syncButtons(id,key,value){$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[key]===value)));}
+ function syncButtons(id,key,value){$(id).querySelectorAll("button").forEach(b=>{if(Object.prototype.hasOwnProperty.call(b.dataset,key))b.setAttribute("aria-pressed",String(b.dataset[key]===value));});}
  function resetReview(){$("reviewed").checked=false;$("safetyReviewed").checked=false;}
  function update(){
   const data=context(),r=E.assess(data),hasDraft=!r.empty&&generated&&!stale;
   $("charCount").textContent=Array.from(data.draft.replace(/\n/g,"")).length+"文字";
-  $("draftLabel").textContent=generated?(stale?"設定変更あり・再作成が必要":edited?"編集済みの下書き":"作成済みの下書き"):"未作成";
+  $("draftLabel").textContent=generated?(stale?"設定変更あり・再作成が必要":manual?"自分で入力した下書き":edited?"編集済みの下書き":"作成済みの下書き"):"未作成";
   $("reviewed").disabled=!hasDraft;
   $("riskCheck").hidden=!r.sensitive;
   $("safetyReviewed").disabled=!hasDraft||!r.sensitive;
@@ -34,12 +35,13 @@
   $("generate").disabled=!selected;
   $("generate").textContent=generated?"下書きを作り直す →":"下書きを作る →";
   $("generateHint").textContent=!selected?"場面を選ぶと下書きを作成できます。":stale?"変更した条件で作り直してください。":generated?"下書きは作成済みです。必要に応じて条件を変更してください。":"選んだ文例から下書きを作成できます。";
-  $("copyHint").textContent=!generated||r.empty?"文例を選び、下書きを用意してください。":stale?"変更した設定で下書きを作り直してください。":r.placeholder?"未記入の表記を修正してください。":!$("reviewed").checked?"上の内容確認にチェックするとコピーできます。":r.sensitive&&!$("safetyReviewed").checked?"慎重な場面の追加確認にチェックしてください。":copying?"コピーしています。":"コピーする準備ができました。";
+  $("copyHint").textContent=!generated||r.empty?"文例を選ぶか、ご自身の文章を入力してください。":stale?"変更した設定で下書きを作り直してください。":r.placeholder?"未記入の表記を修正してください。":!$("reviewed").checked?"上の内容確認にチェックするとコピーできます。":r.sensitive&&!$("safetyReviewed").checked?"慎重な場面の追加確認にチェックしてください。":copying?"コピーしています。":"コピーする準備ができました。";
   $("stepLinks").hidden=!selected;
   $("stepLinks").querySelector('a[href="#draftTitle"]').hidden=!generated;
+  updateLanguage(data.draft);
  }
  function dirty(){
-  if(generated){stale=true;status("設定が変わりました。必要に応じて下書きを作り直してください。");}
+  if(generated&&(!manual||selected)){stale=true;status("設定が変わりました。必要に応じて下書きを作り直してください。");}
   resetReview();update();
  }
  function saveFavorite(id){
@@ -59,7 +61,8 @@
   });
  }
  function choose(t,source="grid"){
-  selected=t;
+  if(selected?.id===t.id&&!stale&&generated)return;
+  selected=t;manual=false;
   $("chosen").textContent=(t.mode==="reply"?"返信：":"学校からの連絡：")+t.title;
   dirty();
   if(!generated&&!read("draft").trim())makeDraft(false);
@@ -119,11 +122,75 @@
   if(!selected)return;
   if(edited&&read("draft").trim()&&!window.confirm("編集した下書きを、新しい文章で置き換えますか？"))return;
   $("draft").value=E.build(selected.id,{...prefs,...Object.fromEntries(fields.map(id=>[id,read(id)]))});
-  generated=true;stale=false;edited=false;resetReview();status("下書きができました。必要に応じて直接編集してください。");update();
+  generated=true;stale=false;edited=false;manual=false;lastAppend=null;resetReview();status("下書きができました。必要に応じて直接編集してください。");update();
   if(moveFocus){$("draftTitle").scrollIntoView({block:"start"});$("draft").focus({preventScroll:true});}
  }
  $("generate").addEventListener("click",()=>makeDraft());
- $("draft").addEventListener("input",()=>{if(generated){edited=true;}else{status("文例を選んで下書きを作成してください。");}resetReview();update();});
+ function onDraftEdit(message){
+  if(!generated&&!selected&&read("draft").trim()){generated=true;manual=true;stale=false;}
+  if(generated)edited=true;
+  resetReview();if(message)status(message);update();
+ }
+ $("draft").addEventListener("input",()=>{lastAppend=null;onDraftEdit("内容を編集しました。コピー前に確認してください。");});
+ $("reviewEntry").addEventListener("click",()=>{
+  $("draftTitle").scrollIntoView({block:"start"});$("draft").focus({preventScroll:true});
+  if(stale)status("設定が変更されています。コピーするには先に下書きを作り直してください。文章の見直しはできます。");
+  else if(read("draft").trim())status("文章を編集し、気になる表現の確認ができます。");
+  else status("ご自身の文章を入力して、見直しを始めましょう。");
+ });
+ function updateLanguage(value){
+  $("checkLanguage").disabled=!value.trim();
+  $("undoPhrase").disabled=!lastAppend||lastAppend.after!==value;
+  if(reviewSnapshot!==null&&reviewSnapshot!==value){
+   reviewSnapshot=null;$("languageFindings").replaceChildren();$("languageStatus").textContent="文章が変更されました。必要に応じてもう一度確認してください。";
+  }else if(reviewSnapshot===null&&!value.trim()){
+   $("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";
+  }else if(reviewSnapshot===null&&value.trim()&&$("languageStatus").textContent==="下書きを入力すると確認できます。"){
+   $("languageStatus").textContent="気になる表現を確認する準備ができました。";
+  }
+ }
+ $("checkLanguage").addEventListener("click",()=>{
+  const value=read("draft");if(!value.trim())return;
+  reviewSnapshot=value;
+  const matches=R.inspect(value),el=$("languageFindings");el.replaceChildren();
+  $("languageStatus").textContent=matches.length?matches.length+"種類の見直し候補が見つかりました。文脈と実際の事実を確認してください。":"登録した表現には一致しませんでした。内容・安全・個人情報の確認は引き続き必要です。";
+  matches.forEach(m=>{
+   const item=node("article","finding");
+   item.appendChild(node("h4","finding-title",m.category+"："+m.matched+(m.count>1?"（"+m.count+"箇所）":"")));
+   item.appendChild(node("p","",m.reason));
+   const sample=node("div","phrase-example");
+   sample.appendChild(node("strong","","参考表現（置き換えは手動）"));
+   sample.appendChild(node("p","",m.example));item.appendChild(sample);
+   item.appendChild(button("該当箇所を選択する","secondary find-location",()=>{
+    if(read("draft")!==reviewSnapshot){update();return;}
+    $("draft").focus();$("draft").setSelectionRange(m.start,m.end);
+   }));el.appendChild(item);
+  });
+ });
+ function renderPhrases(){
+  const groups=$("phraseGroups"),list=$("phraseList");groups.replaceChildren();list.replaceChildren();
+  R.phraseGroups.forEach(g=>{
+   const b=button(g.title,"",()=>{phraseGroup=g.id;renderPhrases();[...groups.querySelectorAll("button")].find(x=>x.dataset.id===g.id)?.focus();},phraseGroup===g.id);
+   b.dataset.id=g.id;groups.appendChild(b);
+  });
+  const selectedGroup=R.phraseGroups.find(g=>g.id===phraseGroup)||R.phraseGroups[0];
+  selectedGroup.items.forEach(p=>{
+   const item=node("div","phrase-item");item.appendChild(node("p","",p.text));
+   const add=button("末尾に追加","secondary phrase-add",()=>{
+    const before=read("draft"),after=R.append(before,p.id);
+    if(after===before){$("phraseStatus").textContent="同じ一文が既にあります。";return;}
+    if(after.length>8000){$("phraseStatus").textContent="文章が長すぎます。先に文章を短くしてください。";return;}
+    $("draft").value=after;lastAppend={before,after};$("phraseStatus").textContent="一文を追加しました。内容をご確認ください。";
+    onDraftEdit("参考の一文を追加しました。");
+   });
+   add.setAttribute("aria-label","末尾に追加："+p.text);item.appendChild(add);list.appendChild(item);
+  });
+ }
+ $("undoPhrase").addEventListener("click",()=>{
+  if(!lastAppend||lastAppend.after!==read("draft"))return;
+  $("draft").value=lastAppend.before;lastAppend=null;
+  $("phraseStatus").textContent="直前に追加した一文を取り消しました。";onDraftEdit("一文の追加を取り消しました。");
+ });
  ["reviewed","safetyReviewed"].forEach(id=>$(id).addEventListener("change",update));
  $("copy").addEventListener("click",async()=>{
   update();if($("copy").disabled)return;
@@ -134,7 +201,8 @@
  });
  function reset(){
   if([read("memo"),read("draft"),...fields.map(read)].some(x=>x.trim())&&!window.confirm("入力内容と下書きをすべて消去しますか？ お気に入りは残ります。"))return;
-  mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";generated=false;stale=false;edited=false;copying=false;
+  mode="reply";group="all";selected=null;onlyFavorites=false;riskOnly=false;route="reply";generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;phraseGroup="receive";
+  $("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";$("phraseTools").open=false;renderPhrases();
   prefs={honorific:"さん",tone:"polite",length:"normal"};
   ["memo","draft","query",...fields].forEach(id=>$(id).value="");
   $("chosen").textContent="文例を選択してください。";$("favoritesOnly").setAttribute("aria-pressed","false");
@@ -144,7 +212,7 @@
  }
  $("reset").addEventListener("click",reset);
  // Do not restore sensitive form fields when returning via browser back/forward cache.
- window.addEventListener("pagehide",()=>{["memo","draft","query",...fields].forEach(id=>$(id).value="");resetReview();generated=false;stale=false;edited=false;copying=false;});
+ window.addEventListener("pagehide",()=>{["memo","draft","query",...fields].forEach(id=>$(id).value="");resetReview();generated=false;stale=false;edited=false;copying=false;manual=false;reviewSnapshot=null;lastAppend=null;$("languageFindings").replaceChildren();$("languageStatus").textContent="下書きを入力すると確認できます。";$("phraseStatus").textContent="";});
  window.addEventListener("pageshow",e=>{if(e.persisted){status("ページに戻ったため、入力内容を消去しました。");renderTemplates();renderSuggestions();update();}});
- renderCats();renderTemplates();update();
+ renderCats();renderTemplates();renderPhrases();update();
 })();

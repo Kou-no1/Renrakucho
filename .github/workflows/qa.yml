@@ -1,0 +1,31 @@
+name: Renrakucho QA
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node --test tests/engine.test.cjs tests/review.test.cjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Browser regression tests
+        run: node --test tests/browser.test.cjs
+      - name: Save synthetic QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renrakucho-qa-screenshots
+          path: artifacts/qa/
+          if-no-files-found: ignore

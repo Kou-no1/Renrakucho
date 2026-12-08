@@ -11,11 +11,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script defer src="engine.js"></script>
+<script defer src="review.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">本文へ</a>
-<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.1</span></div></header>
+<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">✉</div><div><p class="brand">まなびたね / 先生の仕事を、少し軽く。</p><h1>連絡帳アシスト</h1><p class="subtitle">伝えたい気持ちを、誤解のない言葉に。</p></div><span class="version">v2.2</span></div></header>
 <main id="main" class="layout">
 <section class="intro"><div><p class="eyebrow">先生の文章作成デスク</p><h2>どんな連絡を作りますか？</h2><p>場面を選んで下書きへ。事実を加えて、あなたの言葉に。</p></div><details class="privacy"><summary><strong>入力内容は端末内で処理</strong></summary><small>本アプリは児童名・相談内容・下書きを外部送信・永続保存しません。お気に入りの文例IDのみ保存。ブラウザや端末の履歴、コピー先は学校のルールに従って管理してください。</small></details></section>
 <section class="entry" aria-labelledby="entryTitle"><h2 id="entryTitle" class="sr">目的から始める</h2>
@@ -24,7 +25,7 @@
 <button class="action-card" type="button" data-route="out" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">学校から発信</span><strong>学校から連絡する</strong><span class="entry-desc">持ち物・成長・行事のお知らせ</span><span class="entry-link">連絡文を探す →</span></span><span class="mini-preview document-preview" aria-hidden="true"><span class="paper"><b>連絡帳</b><span>持ち物の確認</span><i></i><i></i><i></i><span class="paper-mark">確認 ✓</span></span></span></button>
 <button class="action-card careful" type="button" data-route="care" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">慎重な対応</span><strong>難しい相談に対応する</strong><span class="entry-desc">いじめ・事故・苦情など</span><span class="entry-link">確認しながら作る →</span></span><span class="mini-preview checklist-preview" aria-hidden="true"><span>□ 事実を確認</span><span>□ 安全を確認</span><span>□ 校内で共有</span></span></button>
 <button class="action-card" type="button" data-route="favorites" aria-pressed="false"><span class="card-copy"><span class="entry-kicker">毎日の時短</span><strong>よく使う文例を開く</strong><span class="entry-desc">お気に入りの文例から作成</span><span class="entry-link">登録した文例を見る →</span></span><span class="mini-preview favorites-preview" aria-hidden="true"><span>★ 欠席の連絡</span><span>★ 宿題の返信</span><span>☆ 面談の連絡</span></span></button>
-</div></section>
+</div><button type="button" class="review-entry" id="reviewEntry"><span class="review-entry-icon" aria-hidden="true">Aa ✓</span><span><strong>書いた文章を見直す</strong><small>文例を選ばず、自分の文章から始められます。</small></span><span class="entry-link" aria-hidden="true">見直す →</span></button></section>
 <noscript>このアプリにはJavaScriptが必要です。</noscript>
 <div class="workspace">
 <div class="column">
@@ -55,9 +56,15 @@
 <div class="step"><span>3</span><h2 id="draftTitle" tabindex="-1">確認してコピー</h2></div>
 <div class="draft-head"><span id="draftLabel" class="muted">未作成</span><span id="charCount" class="muted">0文字</span></div>
 <label for="draft" class="sr">返信の下書き（直接編集可能）</label>
-<textarea id="draft" class="draft" rows="12" autocomplete="off" spellcheck="false" placeholder="下書きを作ると、ここに文章が表示されます。自由に修正できます。"></textarea>
+<textarea id="draft" class="draft" rows="12" autocomplete="off" spellcheck="false" maxlength="8000" placeholder="文例を選ぶか、ご自身の文章を入力してください。自由に修正できます。"></textarea>
 <p id="draftStatus" class="status" role="status">文例を選んで下書きを作ってください。</p>
 <div id="warnings" aria-live="polite"></div>
+<section class="review-tools" aria-labelledby="reviewToolsTitle">
+<h3 id="reviewToolsTitle">伝わり方を見直す</h3><p class="muted">断定・過度な約束・責任の押し付けなど、見直したい表現を探します。文脈により適切な表現もあります。</p>
+<button class="secondary review-action" type="button" id="checkLanguage" disabled>文章の気になる表現を確認する →</button>
+<p id="languageStatus" class="muted" role="status">下書きを入力すると確認できます。</p><div id="languageFindings" class="findings"></div>
+<details class="phrase-tools" id="phraseTools"><summary>場面に合う一文を追加する</summary><p class="muted">受け止め・事実確認・お願いなどの例文です。実際の状況に合う文だけを選んでください。</p><div id="phraseGroups" class="seg compact" role="group" aria-label="一文の用途"></div><div id="phraseList" class="phrase-list"></div><button id="undoPhrase" class="secondary" type="button" disabled>直前の一文追加を取り消す</button><p id="phraseStatus" class="muted" role="status"></p></details>
+</section>
 <div class="review"><label class="check"><input id="reviewed" type="checkbox" disabled><span>内容を読み直し、事実・敬称・日付・約束・個人情報を確認した</span></label><label id="riskCheck" class="check risk-check" hidden><input id="safetyReviewed" type="checkbox" disabled><span>必要な校内共有・安全確認・電話等の直接連絡を検討した</span></label></div>
 <div class="actions"><button type="button" class="primary" id="copy" disabled>文章をコピーする →</button></div><p id="copyHint" class="muted" role="status">文例を選んで下書きを作成してください。</p><div class="reset-row"><button type="button" class="secondary" id="reset">入力内容を消去</button></div>
 <p class="muted">コピーした文章は送信されません。連絡帳などに貼り付ける前に、学校の方針に沿って再確認してください。</p>
