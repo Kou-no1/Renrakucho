@@ -280,3 +280,76 @@ for(const width of [320,390,1440]){
   }finally{await context.close();}
  });
 }
+
+test('keyboard flow and visible focus without a mouse',async()=>{
+ const {context,page,errors,external}=await session(1024);
+ try{
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('.skip').evaluate(el=>document.activeElement===el),true);
+  await page.keyboard.press('Enter');
+  const entry=page.locator('[data-route="reply"]');
+  await entry.focus();
+  await page.keyboard.press('Enter');
+  const template=page.locator('.choose[data-id="absence"]');
+  await template.focus();
+  assert.equal(await template.evaluate(el=>el.matches(':focus-visible')),true);
+  await page.keyboard.press('Space');
+  assert.match(await page.locator('#draft').inputValue(),/欠席の件/);
+  await page.locator('#reviewed').focus();
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#reviewed').isChecked(),true);
+  assert.equal(await page.locator('#copy').isEnabled(),true);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await context.close();}
+});
+test('clipboard denial offers manual selection, never reports successful automatic copy',async()=>{
+ const {context,page,errors,external}=await session(390);
+ try{
+  await page.evaluate(()=>{
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('Permission denied in QA'))}});
+  });
+  await page.locator('.choose[data-id="absence"]').click();
+  await page.locator('#reviewed').check();
+  const value=await page.locator('#draft').inputValue();
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>document.getElementById('draftStatus').textContent.includes('自動コピーが利用できません'));
+  assert.equal(await page.locator('#draft').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),value);
+  assert.equal(await page.locator('#draft').inputValue(),value);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await context.close();}
+});
+test('already loaded app can draft and review without network',async()=>{
+ const {context,page,errors,external}=await session(390);
+ try{
+  await context.setOffline(true);
+  await page.locator('.choose[data-id="absence"]').click();
+  assert.match(await page.locator('#draft').inputValue(),/欠席の件/);
+  await page.locator('#draft').fill('絶対に大丈夫です。');
+  await page.locator('#checkLanguage').click();
+  assert.match(await page.locator('#languageFindings').innerText(),/過度な約束/);
+  await page.locator('#reviewed').check();
+  assert.equal(await page.locator('#copy').isEnabled(),true);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await context.close();}
+});
+for(const [width,height,rootSize] of [[667,375,16],[844,390,16],[1024,768,24],[1440,900,32]]){
+ test('landscape / text enlargement '+width+'x'+height+' root '+rootSize+'px',async()=>{
+  const {context,page,errors,external}=await session(width,height);
+  try{
+   await page.evaluate(size=>document.documentElement.style.fontSize=size+'px',rootSize);
+   const report=await page.evaluate(()=>{
+    const entries=[...document.querySelectorAll('#entryCards .action-card,#reviewEntry,.phone-entry')];
+    return {overflow:document.documentElement.scrollWidth>innerWidth,visible:entries.every(el=>{const r=el.getBoundingClientRect();return r.width>=48&&r.height>=48&&r.left>=0&&r.right<=innerWidth+1;})};
+   });
+   assert.equal(report.overflow,false);
+   assert.equal(report.visible,true);
+   await page.locator('[data-route="reply"]').click();
+   await page.locator('.choose[data-id="absence"]').click();
+   assert.match(await page.locator('#draft').inputValue(),/欠席の件/);
+   await page.locator('#reviewed').check();
+   assert.equal(await page.locator('#copy').isEnabled(),true);
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   await page.screenshot({path:path.join(artifacts,'a11y-'+width+'x'+height+'-'+rootSize+'.png'),fullPage:true});
+  }finally{await context.close();}
+ });
+}
