@@ -1,0 +1,15 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const P=require('../phone-data.js');
+test('12 unique scenario ids',()=>assert.equal(new Set(P.scenarios.map(s=>s.id)).size,12));
+test('each scenario offers six complete steps',()=>assert.ok(P.scenarios.every(s=>P.steps(s.id).length===6&&P.steps(s.id).every(x=>x.title&&x.say&&x.note))));
+test('invalid scenario is empty',()=>assert.deepEqual(P.steps('invalid'),[]));
+test('all scenario cautions exist',()=>assert.ok(P.scenarios.every(s=>s.caution&&s.title&&s.subtitle)));
+test('pre and post checklists',()=>{assert.equal(P.before.length,3);assert.equal(P.after.length,3);});
+test('bullying prioritizes safety',()=>{const s=P.get('bullying');assert.equal(s.risk,true);assert.match(s.ask,/安全/);assert.match(s.caution,/安全確保/);});
+test('injury does not diagnose',()=>{const s=P.get('injury');assert.equal(s.risk,true);assert.match(s.caution,/緊急時/);assert.match(s.share,/実際に行った対応/);});
+test('medication does not promise administration',()=>assert.match(P.get('health').caution,/約束しない/));
+test('all cases have valid three choices and one recommended index',()=>assert.ok(P.cases.every(c=>c.choices.length===3&&Number.isInteger(c.answer)&&c.answer>=0&&c.answer<3&&c.reason&&P.get(c.scenario))));
+test('six unique fictional cases',()=>assert.equal(new Set(P.cases.map(c=>c.id)).size,6));
+test('practice answers distributed across all positions',()=>assert.equal(new Set(P.cases.map(c=>c.answer)).size,3));
+test('scenario scripts do not include placeholders requiring private data',()=>assert.ok(P.scenarios.every(s=>P.steps(s.id).every(x=>!/[〇○]{2}|【氏名】/.test(x.say)))));
